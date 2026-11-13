@@ -43,3 +43,7 @@ class BPlaneError(OUREBaseError):
 
 class AlertThresholdError(OUREBaseError):
     """Raised on invalid alert configuration."""
+
+
+class LunarError(OUREBaseError):
+    """Raised for invalid lunar queries (unknown site, bad orbiter, bad data)."""

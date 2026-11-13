@@ -181,6 +181,7 @@ from . import (  # noqa: F401
     cmd_fleet,
     cmd_history,
     cmd_monitor,
+    cmd_moon,
     cmd_plot,
     cmd_report,
     cmd_sensor,

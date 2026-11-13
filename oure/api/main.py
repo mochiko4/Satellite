@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from oure.api.celery_app import celery_app
 from oure.api.middleware import require_api_key
+from oure.api.moon import router as moon_router
 from oure.api.negotiate import router as negotiate_router
 from oure.api.tasks import run_fleet_screening
 from oure.data.cdm_parser import CDMParser
@@ -32,6 +33,7 @@ app.add_middleware(
 Instrumentator().instrument(app).expose(app)
 
 app.include_router(negotiate_router)
+app.include_router(moon_router)
 
 
 class RiskResponse(BaseModel):
