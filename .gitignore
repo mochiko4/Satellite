@@ -1,60 +1,42 @@
-# Environments
-.env
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-keys.env
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
-# Cache and temporary files
-__pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
-.ruff_cache/
-.mypy_cache/
-.coverage
-htmlcov/
-cache.db
-*.log
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
 
-# Distribution / packaging
-dist/
-build/
-*.egg-info/
-*.egg
-*.so
-*.c
-!frontend/**/*.c
+# testing
+/coverage
 
-# Frontend
-.next/
-node_modules/
+# next.js
+/.next/
+/out/
 
-# IDEs
-.vscode/
-.idea/
-*.swp
+# production
+/build
+/hpc/build/
+
+# misc
 .DS_Store
+*.pem
 
-# Output files
-*.pdf
-results.json
-mock_results.json
-risk_history.html
-fleet_results.json
-recovery_state.json
-primaries.json
-secondaries.json
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
 
-# Ephemeral/Dev files
-cookies.txt
-coverage_report.txt
-release_notes.md
-oure/prompts/
-test.oem
-test.opm
-active_tles.txt
-.hypothesis/
+# env files (can opt-in for committing if needed)
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
