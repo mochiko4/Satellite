@@ -234,6 +234,22 @@ int main(int argc, char** argv) {
 
         int timestamps = 0;
 
+        vector<int> propagationErrors(n, 0);
+
+        ofstream invalidLog(
+            outputDir + "/invalid_objects.csv"
+        );
+
+        if (!invalidLog)
+            throw runtime_error(
+                "Cannot create invalid object log"
+            );
+
+        invalidLog <<
+            "timestamp_utc,satellite_id,"
+            "satellite_name,sgp4_error,reason\n";
+
+
         omp_set_dynamic(0);
 
         cout << "===== OURE HYBRID ENGINE =====\n";
@@ -311,6 +327,10 @@ int main(int argc, char** argv) {
                 positions[i].z = r[2];
                 positions[i].valid = valid;
 
+                propagationErrors[i] =
+                    local.sgp4Error;
+
+
                 velocities[i] = {
                     v[0], v[1], v[2]
                 };
@@ -330,6 +350,26 @@ int main(int argc, char** argv) {
             propagationMs += currentPropagationMs;
 
             invalidPositions += invalid;
+
+            if (invalid > 0) {
+
+                for (int i = 0; i < n; i++) {
+
+                    if (positions[i].valid)
+                        continue;
+
+                    invalidLog
+                        << formatUTC(timestamp) << ","
+                        << quoteCSV(objects[i].id) << ","
+                        << quoteCSV(objects[i].name) << ","
+                        << propagationErrors[i] << ","
+                        << (propagationErrors[i] != 0
+                            ? "SGP4_ERROR"
+                            : "INVALID_COORDINATES")
+                        << "\n";
+                }
+            }
+
 
             // Initialize CUDA before measuring screening.
             if (offset == 0)
@@ -470,6 +510,13 @@ int main(int argc, char** argv) {
                 << event.distanceKm << ","
                 << event.relativeSpeed << "\n";
         }
+
+        invalidLog.close();
+
+        if (!invalidLog)
+            throw runtime_error(
+                "Invalid object log write failed"
+            );
 
         timeline.close();
         events.close();

@@ -28,6 +28,8 @@ START=$(date -u -d "2026-12-01 00:00:00" +%s)
 
 DURATION="${1:-3600}"
 STEP="${2:-60}"
+RECORDS="${3:-500}"
+THRESHOLD="${4:-100}"
 
 echo "===== HARDWARE ====="
 
@@ -38,11 +40,11 @@ echo "CPU threads: $OMP_NUM_THREADS"
 
 ./hpc/build/conjunction_engine \
     public/data/active.txt \
-    500 \
+    "$RECORDS" \
     "$START" \
     "$DURATION" \
     "$STEP" \
-    100 \
+    "$THRESHOLD" \
     "$OUTPUT"
 
 echo "Results directory: $OUTPUT"
