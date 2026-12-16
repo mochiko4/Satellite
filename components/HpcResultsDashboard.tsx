@@ -14,6 +14,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
+import ParamRudraDashboard from "@/components/ParamRudraDashboard";
 
 type DatasetSource = "param" | "laptop";
 
@@ -875,6 +876,8 @@ export default function HpcResultsDashboard() {
             {loadError}
           </div>
         )}
+
+        <ParamRudraDashboard />
 
         {/* Top Summary KPI Cards */}
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Key results">
