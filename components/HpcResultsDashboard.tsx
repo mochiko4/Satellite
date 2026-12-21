@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
 import ParamRudraDashboard from "@/components/ParamRudraDashboard";
+import CudaPerformanceDashboard from "@/components/CudaPerformanceDashboard";
 
 type DatasetSource = "param" | "laptop";
 
@@ -878,6 +879,8 @@ export default function HpcResultsDashboard() {
         )}
 
         <ParamRudraDashboard />
+
+        <CudaPerformanceDashboard />
 
         {/* Top Summary KPI Cards */}
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Key results">
