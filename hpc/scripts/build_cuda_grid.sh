@@ -25,7 +25,7 @@ echo "===== OURE CUDA BUILD ====="
 
 nvcc --version
 
-for VERSION in 6_3 6_4 6_5; do
+for VERSION in 6_3 6_4 6_5 6_6; do
 
     SOURCE="hpc/cuda/v${VERSION}/collision_grid_gpu_v${VERSION}.cu"
     OUTPUT="${BUILD_DIR}/collision_grid_gpu_v${VERSION}"
@@ -37,7 +37,7 @@ for VERSION in 6_3 6_4 6_5; do
 
     echo "Building CUDA V${VERSION}..."
 
-    if [[ "$VERSION" == "6_5" ]]; then
+    if [[ "$VERSION" == "6_5" || "$VERSION" == "6_6" ]]; then
         nvcc "${FLAGS[@]}" -Xcompiler=-fopenmp \
             "$SOURCE" -o "$OUTPUT"
     else
