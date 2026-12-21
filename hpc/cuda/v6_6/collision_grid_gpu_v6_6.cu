@@ -31,6 +31,7 @@
 #include <string>
 #include <omp.h>
 #include <future>
+#include <nvtx3/nvToolsExt.h>
 
 using namespace std;
 
@@ -513,6 +514,30 @@ vector<Collision> cpuGrid(
 }
 
 
+
+// Optional scoped NVTX annotations for timeline analysis.
+class NvtxRange {
+    bool enabled;
+
+public:
+    explicit NvtxRange(const char* name) {
+        const char* flag = getenv("OURE_NVTX");
+
+        enabled = flag && string(flag) == "1";
+
+        if (enabled)
+            nvtxRangePushA(name);
+    }
+
+    ~NvtxRange() {
+        if (enabled)
+            nvtxRangePop();
+    }
+
+    NvtxRange(const NvtxRange&) = delete;
+    NvtxRange& operator=(const NvtxRange&) = delete;
+};
+
 // OpenMP spatial-grid screening with thread-local results.
 vector<Collision> cpuGridOpenMP(
     const vector<Position>& positions,
@@ -522,6 +547,8 @@ vector<Collision> cpuGridOpenMP(
     int ownerEnd = -1
 ) {
     using Key = tuple<long long, long long, long long>;
+    NvtxRange trace("CPU_OPENMP_GRID");
+
     using Grid = map<Key, vector<int>>;
 
     Grid cells;
@@ -942,6 +969,8 @@ public:
         if (n == 0 || ownerBegin == ownerEnd)
             return {};
 
+        NvtxRange trace("GPU_SCREENING_PIPELINE");
+
         GridBounds grid = makeGridBounds(positions, threshold);
 
         if (getenv("OURE_FORCE_BINARY_SEARCH"))
@@ -1180,6 +1209,12 @@ vector<Collision> hybridGrid(
         static_cast<long long>(n) * cpuPercent / 100
     );
 
+    string rangeName =
+        "HYBRID_CPU_" + to_string(cpuPercent) +
+        "_GPU_" + to_string(100 - cpuPercent);
+
+    NvtxRange hybridTrace(rangeName.c_str());
+
     // Preserve full-dataset access for both processors.
     if (split == 0)
         return workspace.screen(positions, threshold);
@@ -1193,6 +1228,8 @@ vector<Collision> hybridGrid(
     auto cpuTask = std::async(
         std::launch::async,
         [&positions, threshold, cpuThreads, split]() {
+            NvtxRange cpuTrace("HYBRID_CPU_TASK");
+
             omp_set_dynamic(0);
 
             return cpuGridOpenMP(
@@ -1206,15 +1243,29 @@ vector<Collision> hybridGrid(
     );
 
     // Execute GPU screening on the calling host thread.
-    auto gpuResults = workspace.screen(
-        positions,
-        threshold,
-        split,
-        n
-    );
+    vector<Collision> gpuResults;
+
+    {
+        NvtxRange gpuTrace("HYBRID_GPU_TASK");
+
+        gpuResults = workspace.screen(
+            positions,
+            threshold,
+            split,
+            n
+        );
+    }
 
     // Synchronize and combine disjoint candidate sets.
-    auto cpuResults = cpuTask.get();
+    vector<Collision> cpuResults;
+
+    {
+        NvtxRange waitTrace("HYBRID_CPU_WAIT");
+
+        cpuResults = cpuTask.get();
+    }
+
+    NvtxRange mergeTrace("HYBRID_MERGE");
 
     cpuResults.reserve(
         cpuResults.size() + gpuResults.size()

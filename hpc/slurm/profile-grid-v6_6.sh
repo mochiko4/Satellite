@@ -26,6 +26,7 @@ export OMP_PROC_BIND=FALSE
 export OMP_WAIT_POLICY=PASSIVE
 
 unset OURE_PROFILE
+export OURE_NVTX=1
 unset OURE_FORCE_BINARY_SEARCH
 
 N="${1:-10000}"
@@ -70,4 +71,3 @@ srun --cpu-bind=cores \
 echo "===== PROFILING COMPLETED ====="
 
 ls -lh "${PREFIX}"*
-

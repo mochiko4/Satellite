@@ -27,6 +27,7 @@ export OMP_PROC_BIND=FALSE
 export OMP_WAIT_POLICY=PASSIVE
 
 unset OURE_PROFILE
+unset OURE_NVTX
 unset OURE_FORCE_BINARY_SEARCH
 
 TARGET="./hpc/build/collision_grid_gpu_v6_6"

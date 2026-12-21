@@ -12,7 +12,7 @@ module load cuda/12.3
 BUILD_DIR="hpc/build"
 mkdir -p "$BUILD_DIR"
 
-# Apply identical compiler flags to both implementations.
+# Apply common compiler flags to all implementations.
 FLAGS=(
     -O3
     -std=c++17
@@ -37,7 +37,14 @@ for VERSION in 6_3 6_4 6_5 6_6; do
 
     echo "Building CUDA V${VERSION}..."
 
-    if [[ "$VERSION" == "6_5" || "$VERSION" == "6_6" ]]; then
+    if [[ "$VERSION" == "6_6" ]]; then
+
+        nvcc "${FLAGS[@]}" \
+            -Xcompiler=-fopenmp \
+            -Xcompiler=-pthread \
+            "$SOURCE" -ldl -o "$OUTPUT"
+
+    elif [[ "$VERSION" == "6_5" ]]; then
         nvcc "${FLAGS[@]}" -Xcompiler=-fopenmp \
             "$SOURCE" -o "$OUTPUT"
     else
