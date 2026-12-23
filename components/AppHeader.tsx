@@ -1,32 +1,31 @@
 import Link from "next/link";
-import {
-  BarChart3,
-  Database,
-  Globe2,
-  Satellite,
-  ShieldAlert,
-} from "lucide-react";
+import { BarChart3, Globe2, Satellite } from "lucide-react";
 
 interface AppHeaderProps {
   active: "radar" | "hpc";
-  status: string;
+  status?: string;
   timestamp?: string;
 }
 
 export default function AppHeader({ active, status, timestamp }: AppHeaderProps) {
   return (
-    <header className="app-topbar">
-      <Link href="/radar" className="app-brand" aria-label="OURE Earth monitor home">
+    <header className="app-topbar md:grid md:grid-cols-[1fr_auto_1fr]">
+      <Link href="/radar" className="app-brand justify-self-start" aria-label="digant orbital monitor home">
         <span className="app-brand-mark">
           <Globe2 className="h-5 w-5" />
         </span>
         <span>
-          <span className="block text-base font-bold tracking-wide">OURE</span>
-          <span className="block text-[11px] text-slate-300">Earth orbit monitor</span>
+          <span className="flex items-baseline gap-1.5 text-base font-bold tracking-normal">
+            <span>दिगंत</span>
+            <span className="text-sm font-semibold text-teal-300/95">digant</span>
+          </span>
+          <span className="block text-[10px] tracking-normal text-slate-300/85">
+            Orbital monitor &amp; benchmarks
+          </span>
         </span>
       </Link>
 
-      <nav className="app-nav" aria-label="Main navigation">
+      <nav className="app-nav md:justify-self-center" aria-label="Main navigation">
         <Link
           className="app-nav-link"
           aria-current={active === "radar" ? "page" : undefined}
@@ -35,14 +34,7 @@ export default function AppHeader({ active, status, timestamp }: AppHeaderProps)
           <Satellite className="h-4 w-4" />
           Earth &amp; satellites
         </Link>
-        <Link className="app-nav-link" href="/radar#tle-data">
-          <Database className="h-4 w-4" />
-          TLE data
-        </Link>
-        <Link className="app-nav-link" href="/radar#screening-results">
-          <ShieldAlert className="h-4 w-4" />
-          Collision detection
-        </Link>
+
         <Link
           className="app-nav-link"
           aria-current={active === "hpc" ? "page" : undefined}
@@ -53,12 +45,18 @@ export default function AppHeader({ active, status, timestamp }: AppHeaderProps)
         </Link>
       </nav>
 
-      <div className="hidden items-center gap-3 text-xs md:flex">
-        <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-slate-100">
-          <span className="app-status-dot" />
-          {status}
-        </span>
-        {timestamp && <span className="font-mono text-slate-300">{timestamp}</span>}
+      <div className="hidden items-center gap-2.5 text-xs md:flex md:justify-self-end">
+        {status && (
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.07] px-3 py-1.5 text-[11px] font-medium tracking-wide text-slate-100">
+            <span className="app-status-dot" />
+            {status}
+          </span>
+        )}
+        {timestamp && (
+          <span className="rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] tabular-nums text-slate-300">
+            {timestamp}
+          </span>
+        )}
       </div>
     </header>
   );

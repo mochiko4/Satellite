@@ -17,6 +17,7 @@ import AppHeader from "@/components/AppHeader";
 import ParamRudraDashboard from "@/components/ParamRudraDashboard";
 import CudaPerformanceDashboard from "@/components/CudaPerformanceDashboard";
 
+
 type DatasetSource = "param" | "laptop";
 
 interface BenchmarkRow {
@@ -74,7 +75,7 @@ const CSV_COLUMNS = [
   "compiler",
 ];
 
-const SERIES_COLORS = ["#1e5f8a", "#2a9d8f", "#6b8e23", "#d18b35", "#64748b", "#0f766e"];
+const SERIES_COLORS = ["#38bdf8", "#2dd4bf", "#a3e635", "#fbbf24", "#94a3b8", "#f472b6"];
 
 const WORKLOAD_GROUPS = [
   {
@@ -261,8 +262,8 @@ function GroupedBarChart({
   return (
     <section className="app-panel p-4 sm:p-5">
       <div className="mb-3">
-        <h3 className="text-sm font-bold text-[#0b1f33]">{title}</h3>
-        <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+        <h3 className="text-sm font-bold text-white">{title}</h3>
+        <p className="mt-0.5 text-xs text-slate-400">{description}</p>
       </div>
       <div className="overflow-x-auto">
         <svg
@@ -276,14 +277,14 @@ function GroupedBarChart({
             const yPos = y(val);
             return (
               <g key={fraction}>
-                <line x1={chartLeft} x2={chartRight} y1={yPos} y2={yPos} stroke="#e2e8f0" />
-                <text x={chartLeft - 8} y={yPos + 3} textAnchor="end" fill="#64748b" fontSize="10">
+                <line x1={chartLeft} x2={chartRight} y1={yPos} y2={yPos} stroke="rgba(255,255,255,0.1)" />
+                <text x={chartLeft - 8} y={yPos + 3} textAnchor="end" fill="#94a3b8" fontSize="10">
                   {val.toFixed(maxVal < 5 ? 2 : 1)}
                 </text>
               </g>
             );
           })}
-          <line x1={chartLeft} x2={chartRight} y1={chartBottom} y2={chartBottom} stroke="#94a3b8" />
+          <line x1={chartLeft} x2={chartRight} y1={chartBottom} y2={chartBottom} stroke="rgba(255,255,255,0.28)" />
 
           {referenceLine && (
             <g>
@@ -292,7 +293,7 @@ function GroupedBarChart({
                 x2={chartRight}
                 y1={y(referenceLine.value)}
                 y2={y(referenceLine.value)}
-                stroke="#94a3b8"
+                stroke="rgba(148,163,184,0.55)"
                 strokeDasharray="5 4"
                 strokeWidth="1.5"
               />
@@ -300,7 +301,7 @@ function GroupedBarChart({
                 x={chartRight - 4}
                 y={y(referenceLine.value) - 5}
                 textAnchor="end"
-                fill="#475569"
+                fill="#cbd5e1"
                 fontSize="10"
                 fontWeight="600"
               >
@@ -339,7 +340,7 @@ function GroupedBarChart({
                         x={bx + barWidth / 2}
                         y={by - 5}
                         textAnchor="middle"
-                        fill="#0b1f33"
+                        fill="#e2e8f0"
                         fontSize="10"
                         fontWeight="600"
                       >
@@ -353,7 +354,7 @@ function GroupedBarChart({
                   x={centerX}
                   y={chartBottom + 18}
                   textAnchor="middle"
-                  fill="#334155"
+                  fill="#cbd5e1"
                   fontSize="11"
                   fontWeight="600"
                 >
@@ -364,7 +365,7 @@ function GroupedBarChart({
           })}
         </svg>
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-slate-600">
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-slate-300">
         {legendItems.map((item) => (
           <li key={item.label} className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: item.color }} />
@@ -394,9 +395,9 @@ function LineChart({
   if (!configs.length) {
     return (
       <section className="app-panel p-4 sm:p-5">
-        <h3 className="text-sm font-bold text-[#0b1f33]">{title}</h3>
-        <p className="mt-1 text-xs text-slate-500">{description}</p>
-        <div className="mt-4 grid h-48 place-items-center rounded-lg bg-slate-50 text-sm text-slate-500">
+        <h3 className="text-sm font-bold text-white">{title}</h3>
+        <p className="mt-1 text-xs text-slate-400">{description}</p>
+        <div className="mt-4 grid h-48 place-items-center rounded-lg border border-white/10 bg-white/[0.03] text-sm text-slate-400">
           No measurements for this chart yet.
         </div>
       </section>
@@ -426,8 +427,8 @@ function LineChart({
   return (
     <section className="app-panel p-4 sm:p-5">
       <div className="mb-3">
-        <h3 className="text-sm font-bold text-[#0b1f33]">{title}</h3>
-        <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+        <h3 className="text-sm font-bold text-white">{title}</h3>
+        <p className="mt-0.5 text-xs text-slate-400">{description}</p>
       </div>
       <div className="overflow-x-auto">
         <svg
@@ -441,14 +442,14 @@ function LineChart({
             const axisY = y(axisValue);
             return (
               <g key={fraction}>
-                <line x1="56" x2="700" y1={axisY} y2={axisY} stroke="#e2e8f0" />
-                <text x="48" y={axisY + 3} textAnchor="end" fill="#64748b" fontSize="10">
+                <line x1="56" x2="700" y1={axisY} y2={axisY} stroke="rgba(255,255,255,0.1)" />
+                <text x="48" y={axisY + 3} textAnchor="end" fill="#94a3b8" fontSize="10">
                   {axisValue.toFixed(maxY < 10 ? 2 : 0)}
                 </text>
               </g>
             );
           })}
-          <line x1="56" x2="700" y1="176" y2="176" stroke="#94a3b8" />
+          <line x1="56" x2="700" y1="176" y2="176" stroke="rgba(255,255,255,0.28)" />
 
           {referenceLine && (
             <g>
@@ -457,7 +458,7 @@ function LineChart({
                 x2="700"
                 y1={y(referenceLine.value)}
                 y2={y(referenceLine.value)}
-                stroke="#94a3b8"
+                stroke="rgba(148,163,184,0.55)"
                 strokeDasharray="5 4"
                 strokeWidth="1.5"
               />
@@ -465,7 +466,7 @@ function LineChart({
                 x="696"
                 y={y(referenceLine.value) - 5}
                 textAnchor="end"
-                fill="#475569"
+                fill="#cbd5e1"
                 fontSize="10"
               >
                 {referenceLine.label}
@@ -497,19 +498,19 @@ function LineChart({
               x={x(xVal)}
               y="194"
               textAnchor="middle"
-              fill="#334155"
+              fill="#e2e8f0"
               fontSize="10.5"
               fontWeight="600"
             >
               {xVal.toLocaleString()}
             </text>
           ))}
-          <text x="378" y="213" textAnchor="middle" fill="#64748b" fontSize="10">
+          <text x="378" y="213" textAnchor="middle" fill="#94a3b8" fontSize="10">
             {xAxisLabel}
           </text>
         </svg>
       </div>
-      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-slate-600">
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-slate-300">
         {entries.map(([label], index) => (
           <li key={label} className="inline-flex items-center gap-1.5">
             <span
@@ -525,6 +526,9 @@ function LineChart({
 }
 
 export default function HpcResultsDashboard() {
+  const [activeTab, setActiveTab] =
+    useState<"cpu" | "cuda" | "param">("cpu");
+
   const [paramRows, setParamRows] = useState<BenchmarkRow[]>([]);
   const [laptopRows, setLaptopRows] = useState<BenchmarkRow[]>([]);
   const [loadError, setLoadError] = useState("");
@@ -535,6 +539,7 @@ export default function HpcResultsDashboard() {
   const [selectedWorkload, setSelectedWorkload] = useState<"sgp4" | "brute_force" | "spatial_grid">("sgp4");
   const [chartDataset, setChartDataset] = useState<"param" | "laptop" | "both">("param");
   const [showCliBuilder, setShowCliBuilder] = useState(false);
+  const [showRunHistory, setShowRunHistory] = useState(false);
 
   // Raw table filters
   const [sourceFilter, setSourceFilter] = useState<"all" | DatasetSource>("all");
@@ -656,9 +661,9 @@ export default function HpcResultsDashboard() {
 
       const bars: BarGroup["bars"] = [];
       if (lSeq) bars.push({ label: "Laptop Seq (1T)", value: lSeq.medianTimeMs, color: "#94a3b8" });
-      if (lOmp) bars.push({ label: "Laptop OpenMP (4T)", value: lOmp.medianTimeMs, color: "#2a9d8f" });
+      if (lOmp) bars.push({ label: "Laptop OpenMP (4T)", value: lOmp.medianTimeMs, color: "#2dd4bf" });
       if (pSeq) bars.push({ label: "Param Seq (1T)", value: pSeq.medianTimeMs, color: "#64748b" });
-      if (pOmp) bars.push({ label: "Param OpenMP (4T)", value: pOmp.medianTimeMs, color: "#1e5f8a" });
+      if (pOmp) bars.push({ label: "Param OpenMP (4T)", value: pOmp.medianTimeMs, color: "#38bdf8" });
 
       return { groupLabel: `N = ${n.toLocaleString()}`, bars };
     });
@@ -667,8 +672,8 @@ export default function HpcResultsDashboard() {
       const lOmp = getLatest("laptop", workloadName, selectedWorkload, "openmp_cpp", n, 4);
       const pOmp = getLatest("param", workloadName, selectedWorkload, "openmp_cpp", n, 4);
       const bars: BarGroup["bars"] = [];
-      if (lOmp) bars.push({ label: "Laptop 4T Speedup", value: lOmp.speedup, color: "#2a9d8f" });
-      if (pOmp) bars.push({ label: "Param Rudra 4T Speedup", value: pOmp.speedup, color: "#1e5f8a" });
+      if (lOmp) bars.push({ label: "Laptop 4T Speedup", value: lOmp.speedup, color: "#2dd4bf" });
+      if (pOmp) bars.push({ label: "Param Rudra 4T Speedup", value: pOmp.speedup, color: "#38bdf8" });
       return { groupLabel: `N = ${n.toLocaleString()}`, bars };
     });
 
@@ -832,25 +837,49 @@ export default function HpcResultsDashboard() {
 
   return (
     <div className="app-shell">
-      <AppHeader active="hpc" status="Param Rudra + Laptop CPU" />
-      <main className="mx-auto w-full max-w-[1680px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <AppHeader active="hpc" />
+      <main className="mx-auto w-full max-w-[1560px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+
+        <nav
+          aria-label="HPC analytics sections"
+          className="flex flex-wrap gap-2 rounded-xl border border-white/10 bg-slate-900/60 p-2"
+        >
+          {([
+            ["cpu", "CPU / OpenMP"],
+            ["cuda", "CUDA GPU"],
+            ["param", "Hybrid HPC & Orbital Analysis"],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={activeTab === key}
+              onClick={() => setActiveTab(key)}
+              className={`rounded-lg px-4 py-3 text-sm font-semibold transition-colors ${
+                activeTab === key
+                  ? "bg-teal-600 text-white"
+                  : "text-slate-300 hover:bg-white/10"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        {activeTab === "cpu" && (
+          <>
         {/* Page Header */}
-        <section className="flex flex-wrap items-end justify-between gap-4">
+        <section className="app-fade-up flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#2a9d8f]">
-              Param Rudra Cluster · Laptop CPU · Sequential vs. OpenMP
-            </p>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0b1f33] sm:text-3xl">
-              HPC benchmark results &amp; comparison
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              HPC benchmarks &amp; scaling
             </h1>
-            <p className="mt-1 max-w-3xl text-sm text-slate-600">
-              Clear side-by-side comparison of native C++ sequential vs. OpenMP benchmarks measured
-              on your local laptop CPU and on the Param Rudra supercomputer.
+            <p className="mt-1 max-w-2xl text-sm text-slate-300">
+              Native C++ sequential vs. OpenMP runs on Param Rudra and a local CPU.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
-              className="app-button app-button-secondary"
+              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 text-xs font-semibold text-white backdrop-blur-md transition-all hover:bg-white/20 active:scale-[0.985] cursor-pointer"
               onClick={refreshResults}
               type="button"
             >
@@ -858,7 +887,7 @@ export default function HpcResultsDashboard() {
               Refresh
             </button>
             <button
-              className="app-button app-button-primary"
+              className="app-button app-button-primary text-xs"
               disabled={!filteredRows.length}
               onClick={exportCsv}
               type="button"
@@ -878,12 +907,12 @@ export default function HpcResultsDashboard() {
           </div>
         )}
 
-        <ParamRudraDashboard />
-
-        <CudaPerformanceDashboard />
-
         {/* Top Summary KPI Cards */}
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Key results">
+        <section
+          className="app-fade-up relative z-20 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          aria-label="Key results"
+          style={{ animationDelay: "60ms" }}
+        >
           <SummaryCard
             label="Param Rudra peak speedup"
             value={paramPeak ? `${formatNumber(paramPeak.speedup)}×` : "—"}
@@ -892,6 +921,8 @@ export default function HpcResultsDashboard() {
                 ? `${paramPeak.algorithm.toUpperCase()} · N=${paramPeak.satelliteCount.toLocaleString()} · ${paramPeak.threadCount}T (${formatNumber(paramPeak.efficiencyPct, 1)}% eff.)`
                 : "No Param Rudra runs loaded"
             }
+            summary="Highest parallel speedup achieved on the Param Rudra cluster."
+            importance="Shows how well OpenMP scales when threads are pinned to dedicated server cores."
             icon={<Server className="h-4 w-4" />}
           />
           <SummaryCard
@@ -902,6 +933,8 @@ export default function HpcResultsDashboard() {
                 ? `${laptopPeak.algorithm.toUpperCase()} · N=${laptopPeak.satelliteCount.toLocaleString()} · ${laptopPeak.threadCount}T (${formatNumber(laptopPeak.efficiencyPct, 1)}% eff.)`
                 : "No laptop backup loaded"
             }
+            summary="Highest parallel speedup measured on the local Windows laptop CPU."
+            importance="Provides a real-world baseline against mixed P/E cores and OS background jitter."
             icon={<Cpu className="h-4 w-4" />}
           />
           <SummaryCard
@@ -912,34 +945,42 @@ export default function HpcResultsDashboard() {
                 ? `${formatNumber(gridVsBrute1500.gridMs)} ms vs. ${formatNumber(gridVsBrute1500.bruteMs)} ms (Param 1T)`
                 : "Requires 1,500-sat collision runs"
             }
+            summary="Speed advantage of the O(N) spatial grid over O(N²) all-pairs screening."
+            importance="Algorithmic complexity reductions often outweigh raw thread count as N grows."
             icon={<BarChart3 className="h-4 w-4" />}
           />
           <SummaryCard
             label="Correctness validation"
             value={loading ? "Loading…" : `${allConfigs.length} configs PASS`}
             hint={`${paramConfigs.length} Param Rudra · ${laptopConfigs.length} Laptop CPU`}
+            summary="Every benchmarked configuration verified against reference baselines."
+            importance="Ensures SGP4 matches satellite.js within 1 meter and parallel screening matches sequential."
             icon={<Check className="h-4 w-4" />}
           />
         </section>
 
         {/* SECTION 1: Side-by-Side Comparison Matrix */}
-        <section className="app-panel overflow-hidden" aria-labelledby="comparison-matrix-title">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-5">
+        <section
+          className="app-panel app-fade-up relative z-10 overflow-hidden"
+          aria-labelledby="comparison-matrix-title"
+          style={{ animationDelay: "120ms" }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-4 sm:px-5">
             <div>
-              <h2 id="comparison-matrix-title" className="text-base font-bold text-[#0b1f33]">
-                1. Side-by-side benchmark summary (Median execution time &amp; speedup)
+              <h2 id="comparison-matrix-title" className="text-base font-bold text-white">
+                Benchmark summary
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Each cell shows median runtime of 5 measured runs (lower is faster) and OpenMP
-                speedup over 1-thread sequential on that same machine.
+              <p className="mt-0.5 text-xs text-slate-400">
+                Median runtime across 5 measured runs (lower is faster) and OpenMP speedup over
+                1-thread sequential.
               </p>
             </div>
             <div className="flex flex-wrap gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1e5f8a]/10 px-3 py-1 font-medium text-[#1e5f8a]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-500/15 px-3 py-1 font-medium text-sky-300">
                 <Server className="h-3.5 w-3.5" />
                 Param Rudra · Red Hat GCC 8.5 · SLURM core-pinned
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2a9d8f]/10 px-3 py-1 font-medium text-[#18766c]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-400/25 bg-teal-500/15 px-3 py-1 font-medium text-teal-300">
                 <Cpu className="h-3.5 w-3.5" />
                 Laptop CPU · Windows GCC 16.1 · 12 logical CPUs
               </span>
@@ -948,7 +989,7 @@ export default function HpcResultsDashboard() {
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[960px] text-left text-xs">
-              <thead className="bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+              <thead className="bg-white/[0.04] text-[10px] font-semibold uppercase tracking-wide text-slate-400">
                 <tr>
                   <th className="px-4 py-3 sm:px-5">Workload &amp; Algorithm</th>
                   <th className="px-3 py-3 text-right">Satellites (N)</th>
@@ -960,7 +1001,7 @@ export default function HpcResultsDashboard() {
                   <th className="px-4 py-3 sm:px-5">Takeaway</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-white/10">
                 {WORKLOAD_GROUPS.flatMap((group) =>
                   [500, 1000, 1500].map((n, idx) => {
                     const lSeq = getLatest("laptop", group.workload, group.algorithm, "sequential_cpp", n, 1);
@@ -985,21 +1026,21 @@ export default function HpcResultsDashboard() {
                     return (
                       <tr
                         key={`${group.algorithm}-${n}`}
-                        className={idx === 0 ? "border-t-2 border-slate-200 bg-white" : "bg-white"}
+                        className={idx === 0 ? "border-t border-white/20" : ""}
                       >
-                        <td className="px-4 py-3 font-semibold text-[#0b1f33] sm:px-5">
+                        <td className="px-4 py-3 font-semibold text-white sm:px-5">
                           {idx === 0 ? group.title : <span className="text-slate-400">↳ {group.shortTitle}</span>}
                         </td>
-                        <td className="px-3 py-3 text-right font-mono font-semibold text-slate-700">
+                        <td className="px-3 py-3 text-right font-mono font-semibold text-slate-200">
                           {n.toLocaleString()}
                         </td>
-                        <td className="px-3 py-3 text-right font-mono tabular-nums text-slate-600">
+                        <td className="px-3 py-3 text-right font-mono tabular-nums text-slate-300">
                           {lSeq ? `${lSeq.medianTimeMs.toFixed(3)} ms` : "—"}
                         </td>
                         <td className="px-3 py-3 text-right font-mono tabular-nums">
                           {lOmp4 ? (
                             <span>
-                              <span className="font-semibold text-[#0b1f33]">
+                              <span className="font-semibold text-white">
                                 {lOmp4.medianTimeMs.toFixed(3)} ms
                               </span>{" "}
                               <SpeedupPill value={lOmp4.speedup} />
@@ -1008,22 +1049,22 @@ export default function HpcResultsDashboard() {
                             "—"
                           )}
                         </td>
-                        <td className="px-3 py-3 text-right font-mono tabular-nums text-slate-600">
+                        <td className="px-3 py-3 text-right font-mono tabular-nums text-slate-300">
                           {pSeq ? `${pSeq.medianTimeMs.toFixed(3)} ms` : "—"}
                         </td>
-                        <td className="px-3 py-3 text-right font-mono tabular-nums text-slate-600">
+                        <td className="px-3 py-3 text-right font-mono tabular-nums text-slate-300">
                           {pOmp2 ? (
                             <span>
                               {pOmp2.medianTimeMs.toFixed(3)} ms <SpeedupPill value={pOmp2.speedup} />
                             </span>
                           ) : (
-                            <span className="text-slate-300">—</span>
+                            <span className="text-slate-500">—</span>
                           )}
                         </td>
                         <td className="px-3 py-3 text-right font-mono tabular-nums">
                           {pOmp4 ? (
                             <span>
-                              <span className="font-semibold text-[#0b1f33]">
+                              <span className="font-semibold text-white">
                                 {pOmp4.medianTimeMs.toFixed(3)} ms
                               </span>{" "}
                               <SpeedupPill value={pOmp4.speedup} highlight />
@@ -1032,7 +1073,7 @@ export default function HpcResultsDashboard() {
                             "—"
                           )}
                         </td>
-                        <td className="px-4 py-3 text-slate-500 sm:px-5">{takeaway}</td>
+                        <td className="px-4 py-3 text-slate-400 sm:px-5">{takeaway}</td>
                       </tr>
                     );
                   })
@@ -1046,15 +1087,15 @@ export default function HpcResultsDashboard() {
         <section className="space-y-3" aria-labelledby="compare-title">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 id="compare-title" className="text-base font-bold text-[#0b1f33]">
-                2. side-by-side comparison (Laptop CPU vs. Param Rudra)
+              <h2 id="compare-title" className="text-base font-bold text-white">
+                Laptop CPU vs. Param Rudra
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-300">
                 Switch workload to compare runtime and 4-thread OpenMP speedup directly across
                 both machines.
               </p>
             </div>
-            <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1">
+            <div className="flex flex-wrap gap-1 rounded-xl border border-white/15 bg-white/[0.06] p-1 backdrop-blur-md">
               {(
                 [
                   { id: "sgp4", label: "SGP4 Propagation" },
@@ -1066,10 +1107,10 @@ export default function HpcResultsDashboard() {
                   key={tab.id}
                   type="button"
                   onClick={() => setSelectedWorkload(tab.id)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                     selectedWorkload === tab.id
-                      ? "bg-[#1e5f8a] text-white"
-                      : "text-slate-600 hover:bg-slate-100"
+                      ? "bg-gradient-to-b from-[#1e5f8a] to-[#2a9d8f] text-white shadow-xs"
+                      : "text-slate-300 hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   {tab.label}
@@ -1101,14 +1142,14 @@ export default function HpcResultsDashboard() {
         <section className="space-y-3" aria-labelledby="scaling-curves-title">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 id="scaling-curves-title" className="text-base font-bold text-[#0b1f33]">
-                3. Scaling trends (Threads &amp; satellite count)
+              <h2 id="scaling-curves-title" className="text-base font-bold text-white">
+                Scaling trends
               </h2>
-              <p className="text-xs text-slate-500">
-                Explore how runtime and speedup behave as thread count or satellite population grows.
+              <p className="text-xs text-slate-300">
+                How runtime and speedup behave as thread count or satellite population grows.
               </p>
             </div>
-            <div className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1">
+            <div className="flex flex-wrap gap-1 rounded-xl border border-white/15 bg-white/[0.06] p-1 backdrop-blur-md">
               {(
                 [
                   { id: "param", label: "Param Rudra" },
@@ -1120,10 +1161,10 @@ export default function HpcResultsDashboard() {
                   key={opt.id}
                   type="button"
                   onClick={() => setChartDataset(opt.id)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
                     chartDataset === opt.id
-                      ? "bg-[#0b1f33] text-white"
-                      : "text-slate-600 hover:bg-slate-100"
+                      ? "bg-gradient-to-b from-[#1e5f8a] to-[#2a9d8f] text-white shadow-xs"
+                      : "text-slate-300 hover:bg-white/10 hover:text-white"
                   }`}
                 >
                   {opt.label}
@@ -1165,35 +1206,56 @@ export default function HpcResultsDashboard() {
           </div>
         </section>
 
-        {/* SECTION 4: Plain-English Takeaways */}
+        {/* SECTION 4: Scannable Takeaways */}
         <section className="grid gap-4 lg:grid-cols-3" aria-label="Presentation takeaways">
           <div className="app-panel p-4 sm:p-5">
-            <h3 className="text-sm font-bold text-[#0b1f33]">Why Param Rudra scales cleaner</h3>
-            <p className="mt-2 text-xs leading-6 text-slate-600">
-              On Param Rudra, SLURM pins OpenMP threads directly onto dedicated server cores (
-              <code>OMP_PROC_BIND=close</code>, <code>OMP_PLACES=cores</code>). That yields up to{" "}
-              <strong>2.93× speedup</strong> (73.3% efficiency on 4 threads) vs.{" "}
-              <strong>2.13×</strong> on the Windows laptop, which has OS jitter and mixed P/E cores.
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-mono text-lg font-bold tracking-tight text-sky-300">
+                2.93× · 73.3% eff.
+              </span>
+              <span className="rounded-full border border-sky-400/25 bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-300">
+                Param Rudra 4T
+              </span>
+            </div>
+            <h3 className="mt-2 text-sm font-bold text-white">Why Param Rudra scales cleaner</h3>
+            <p className="mt-1.5 text-xs leading-6 text-slate-300">
+              SLURM pins OpenMP threads directly to dedicated server cores (
+              <code className="text-teal-300">OMP_PROC_BIND=close</code>), avoiding the OS jitter and mixed P/E cores that
+              limit the Windows laptop to <strong className="text-white">2.13×</strong>.
             </p>
           </div>
           <div className="app-panel p-4 sm:p-5">
-            <h3 className="text-sm font-bold text-[#0b1f33]">
-              Why Spatial Grid wins at scale (but not 4T at N=500)
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-mono text-lg font-bold tracking-tight text-teal-300">
+                1.57 ms vs. 2.83 ms
+              </span>
+              <span className="rounded-full border border-teal-400/25 bg-teal-500/15 px-2 py-0.5 text-[10px] font-semibold text-teal-300">
+                N = 1,500
+              </span>
+            </div>
+            <h3 className="mt-2 text-sm font-bold text-white">
+              Why Spatial Grid wins at scale
             </h3>
-            <p className="mt-2 text-xs leading-6 text-slate-600">
-              At 1,500 satellites, sequential <code>spatial_grid</code> (1.57 ms) already beats
-              sequential <code>brute_force</code> (2.83 ms) by cutting O(N²) pair checks. Its
-              OpenMP speedup stays ~1.0× at N ≤ 1,500 because building the grid is sequential and
-              thread sync costs more than checking the small candidate list (Amdahl&apos;s Law).
+            <p className="mt-1.5 text-xs leading-6 text-slate-300">
+              Sequential <code className="text-teal-300">spatial_grid</code> cuts O(N²) all-pairs checks. OpenMP stays near
+              ~1.0× at N ≤ 1,500 because grid setup is sequential and thread sync outweighs the
+              small candidate list.
             </p>
           </div>
           <div className="app-panel p-4 sm:p-5">
-            <h3 className="text-sm font-bold text-[#0b1f33]">Validation &amp; GPU scope</h3>
-            <p className="mt-2 text-xs leading-6 text-slate-600">
-              Every C++ SGP4 run is verified within <strong>1 meter (0.001 km)</strong> of{" "}
-              <code>satellite.js</code>, and every collision run is verified against brute force.
-              All measurements here are <strong>CPU Sequential and OpenMP only</strong> (no CUDA/GPU
-              implementation was built or claimed).
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-mono text-lg font-bold tracking-tight text-emerald-300">
+                ≤ 1 m parity
+              </span>
+              <span className="rounded-full border border-emerald-400/25 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                CPU verified
+              </span>
+            </div>
+            <h3 className="mt-2 text-sm font-bold text-white">Validation &amp; CPU scope</h3>
+            <p className="mt-1.5 text-xs leading-6 text-slate-300">
+              Every C++ SGP4 run matches <code className="text-teal-300">satellite.js</code> within <strong className="text-white">0.001 km</strong>,
+              and collision screening matches brute force. Measurements cover{" "}
+              <strong className="text-white">CPU Sequential and OpenMP only</strong>.
             </p>
           </div>
         </section>
@@ -1202,12 +1264,12 @@ export default function HpcResultsDashboard() {
         <section className="app-panel p-4 sm:p-5" aria-labelledby="config-title">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <SlidersHorizontal className="h-4 w-4 text-[#1e5f8a]" />
+              <SlidersHorizontal className="h-4 w-4 text-teal-300" />
               <div>
-                <h2 id="config-title" className="text-sm font-bold text-[#0b1f33]">
+                <h2 id="config-title" className="text-sm font-bold text-white">
                   Reproduce or run a new native benchmark
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-400">
                   Generate the CLI command to run locally or on Param Rudra (browsers do not launch
                   native executables directly).
                 </p>
@@ -1360,113 +1422,147 @@ export default function HpcResultsDashboard() {
           )}
         </section>
 
-        {/* Detailed Measurement Log */}
+        {/* Detailed Measurement Log (Collapsible) */}
         <section className="app-panel p-4 sm:p-5" aria-labelledby="filters-title">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 id="filters-title" className="text-sm font-bold text-[#0b1f33]">
-                Detailed run history
+              <h2 id="filters-title" className="text-sm font-bold text-white">
+                Raw run history
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-400">
                 {loading
                   ? "Reading CSV files…"
                   : `${filteredConfigs.length} unique configurations (${filteredRows.length.toLocaleString()} repetition rows)`}
               </p>
             </div>
-            <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-4">
-              <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                Machine
-                <select
-                  className="app-control mt-1 min-w-32 text-xs normal-case"
-                  value={sourceFilter}
-                  onChange={(e) => setSourceFilter(e.target.value as "all" | DatasetSource)}
-                >
-                  <option value="all">All machines</option>
-                  <option value="param">Param Rudra</option>
-                  <option value="laptop">Laptop CPU</option>
-                </select>
-              </label>
-              <FilterSelect
-                label="Workload"
-                value={workloadFilter}
-                values={workloads}
-                onChange={setWorkloadFilter}
-              />
-              <FilterSelect
-                label="Algorithm"
-                value={algorithmFilter}
-                values={algorithms}
-                onChange={setAlgorithmFilter}
-              />
-              <FilterSelect
-                label="Implementation"
-                value={implementationFilter}
-                values={implementations}
-                onChange={setImplementationFilter}
-              />
-            </div>
+            <button
+              type="button"
+              className="app-button app-button-secondary min-h-9 px-3 text-xs"
+              onClick={() => setShowRunHistory((v) => !v)}
+            >
+              {showRunHistory ? (
+                <>
+                  <ChevronUp className="h-4 w-4" /> Hide raw run history
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="h-4 w-4" /> Show raw run history ({filteredRows.length.toLocaleString()} rows)
+                </>
+              )}
+            </button>
           </div>
 
-          {!!filteredConfigs.length && (
-            <div className="overflow-x-auto rounded-lg border border-slate-200">
-              <table className="w-full min-w-[960px] text-left text-xs">
-                <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th className="px-3 py-3">Machine</th>
-                    <th className="px-3 py-3">Workload</th>
-                    <th className="px-3 py-3">Algorithm</th>
-                    <th className="px-3 py-3">Implementation</th>
-                    <th className="px-3 py-3 text-right">N / threads</th>
-                    <th className="px-3 py-3 text-right">Median ± range</th>
-                    <th className="px-3 py-3 text-right">Speedup / efficiency</th>
-                    <th className="px-3 py-3">Environment</th>
-                    <th className="px-3 py-3">Validation</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredConfigs.slice(0, 50).map((row) => (
-                    <tr
-                      key={`${row.source}-${row.benchmarkId}-${row.implementation}-${row.threadCount}`}
-                      className="text-slate-700"
-                    >
-                      <td className="px-3 py-2.5">
-                        <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                            row.source === "param"
-                              ? "bg-[#1e5f8a]/10 text-[#1e5f8a]"
-                              : "bg-slate-100 text-slate-700"
-                          }`}
+          {showRunHistory && (
+            <div className="mt-4 space-y-3 border-t border-white/10 pt-4">
+              <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-4">
+                <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  Machine
+                  <select
+                    className="app-control mt-1 min-w-32 text-xs normal-case"
+                    value={sourceFilter}
+                    onChange={(e) => setSourceFilter(e.target.value as "all" | DatasetSource)}
+                  >
+                    <option value="all">All machines</option>
+                    <option value="param">Param Rudra</option>
+                    <option value="laptop">Laptop CPU</option>
+                  </select>
+                </label>
+                <FilterSelect
+                  label="Workload"
+                  value={workloadFilter}
+                  values={workloads}
+                  onChange={setWorkloadFilter}
+                />
+                <FilterSelect
+                  label="Algorithm"
+                  value={algorithmFilter}
+                  values={algorithms}
+                  onChange={setAlgorithmFilter}
+                />
+                <FilterSelect
+                  label="Implementation"
+                  value={implementationFilter}
+                  values={implementations}
+                  onChange={setImplementationFilter}
+                />
+              </div>
+
+              {!!filteredConfigs.length && (
+                <div className="overflow-x-auto rounded-lg border border-white/10">
+                  <table className="w-full min-w-[960px] text-left text-xs">
+                    <thead className="bg-white/[0.04] text-[10px] uppercase tracking-wide text-slate-400">
+                      <tr>
+                        <th className="px-3 py-3">Machine</th>
+                        <th className="px-3 py-3">Workload</th>
+                        <th className="px-3 py-3">Algorithm</th>
+                        <th className="px-3 py-3">Implementation</th>
+                        <th className="px-3 py-3 text-right">N / threads</th>
+                        <th className="px-3 py-3 text-right">Median ± range</th>
+                        <th className="px-3 py-3 text-right">Speedup / efficiency</th>
+                        <th className="px-3 py-3">Environment</th>
+                        <th className="px-3 py-3">Validation</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/10">
+                      {filteredConfigs.slice(0, 50).map((row) => (
+                        <tr
+                          key={`${row.source}-${row.benchmarkId}-${row.implementation}-${row.threadCount}`}
+                          className="text-slate-200 hover:bg-white/[0.03]"
                         >
-                          {sourceLabel(row.source)}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5">{row.workload}</td>
-                      <td className="px-3 py-2.5 font-mono text-[11px]">{row.algorithm}</td>
-                      <td className="px-3 py-2.5">{row.implementation}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums">
-                        {row.satelliteCount.toLocaleString()} / {row.threadCount}T
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums">
-                        {formatNumber(row.medianTimeMs, 3)} ± {formatNumber(row.variationMs, 3)} ms
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono tabular-nums">
-                        {formatNumber(row.speedup, 2)}× / {formatNumber(row.efficiencyPct, 1)}%
-                      </td>
-                      <td className="max-w-44 truncate px-3 py-2.5 text-[11px] text-slate-500">
-                        {row.hardware} · {row.compiler}
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
-                          {row.validationStatus}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                          <td className="px-3 py-2.5">
+                            <span
+                              className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                row.source === "param"
+                                  ? "bg-sky-500/20 text-sky-300"
+                                  : "bg-white/10 text-slate-300"
+                              }`}
+                            >
+                              {sourceLabel(row.source)}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2.5">{row.workload}</td>
+                          <td className="px-3 py-2.5 font-mono text-[11px]">{row.algorithm}</td>
+                          <td className="px-3 py-2.5">{row.implementation}</td>
+                          <td className="px-3 py-2.5 text-right tabular-nums">
+                            {row.satelliteCount.toLocaleString()} / {row.threadCount}T
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                            {formatNumber(row.medianTimeMs, 3)} ± {formatNumber(row.variationMs, 3)} ms
+                          </td>
+                          <td className="px-3 py-2.5 text-right font-mono tabular-nums">
+                            {formatNumber(row.speedup, 2)}× / {formatNumber(row.efficiencyPct, 1)}%
+                          </td>
+                          <td className="max-w-44 truncate px-3 py-2.5 text-[11px] text-slate-400">
+                            {row.hardware} · {row.compiler}
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <span className="rounded-full border border-emerald-400/25 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                              {row.validationStatus}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
         </section>
+          </>
+        )}
+
+        {activeTab === "cuda" && (
+          <div className="text-slate-100">
+            <CudaPerformanceDashboard />
+          </div>
+        )}
+
+        {activeTab === "param" && (
+          <div className="text-slate-100">
+            <ParamRudraDashboard />
+          </div>
+        )}
       </main>
     </div>
   );
@@ -1477,10 +1573,10 @@ function SpeedupPill({ value, highlight = false }: { value: number; highlight?: 
     value >= 1.5
       ? highlight
         ? "bg-[#1e5f8a] text-white"
-        : "bg-emerald-50 text-emerald-800"
+        : "border border-emerald-400/25 bg-emerald-500/15 text-emerald-300"
       : value >= 1.05
-      ? "bg-sky-50 text-sky-800"
-      : "bg-slate-100 text-slate-600";
+      ? "border border-sky-400/25 bg-sky-500/15 text-sky-300"
+      : "bg-white/10 text-slate-300";
   return (
     <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${tone}`}>
       {value.toFixed(2)}×
@@ -1492,23 +1588,59 @@ function SummaryCard({
   label,
   value,
   hint,
+  summary,
+  importance,
   icon,
 }: {
   label: string;
   value: string;
   hint: string;
+  summary: string;
+  importance: string;
   icon: ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
+
   return (
-    <article className="app-panel flex items-start justify-between gap-3 p-4">
+    <article
+      tabIndex={0}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+      className={`app-panel relative flex items-start justify-between gap-3 p-4 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-teal-400 ${
+        open ? "z-50 -translate-y-0.5 border-teal-400/50 shadow-md" : "z-10"
+      }`}
+    >
       <div className="min-w-0">
-        <p className="text-xs font-medium text-slate-500">{label}</p>
-        <p className="mt-1 text-2xl font-bold text-[#0b1f33]">{value}</p>
-        <p className="mt-1 truncate text-xs text-slate-500">{hint}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          {label}
+        </p>
+        <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-white">
+          {value}
+        </p>
+        <p className="mt-1 truncate text-xs text-slate-400">{hint}</p>
       </div>
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#1e5f8a]/10 text-[#1e5f8a]">
+      <span
+        className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/[0.08] text-teal-300 transition-transform duration-150 ${
+          open ? "scale-105" : ""
+        }`}
+      >
         {icon}
       </span>
+
+      {open && (
+        <div
+          role="tooltip"
+          className="pointer-events-none absolute top-full left-1/2 z-50 mt-2.5 w-64 -translate-x-1/2 rounded-xl border border-slate-700/80 bg-[#071322]/95 p-3 text-left text-xs text-slate-100 shadow-2xl backdrop-blur-md"
+        >
+          <p className="font-semibold text-teal-300">{label}</p>
+          <p className="mt-1 leading-relaxed text-slate-200">{summary}</p>
+          <p className="mt-1.5 border-t border-white/10 pt-1.5 text-[11px] leading-relaxed text-slate-300">
+            <span className="font-semibold text-white">Why it matters:</span> {importance}
+          </p>
+        </div>
+      )}
     </article>
   );
 }
@@ -1525,7 +1657,7 @@ function FilterSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+    <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
       {label}
       <select
         className="app-control mt-1 min-w-32 text-xs normal-case"
