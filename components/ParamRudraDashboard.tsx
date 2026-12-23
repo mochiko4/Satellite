@@ -61,7 +61,7 @@ async function loadJSON<T>(
   signal: AbortSignal
 ): Promise<T> {
   const response = await fetch(
-    `/data/hpc/${filename}.json`,
+    `/data/hpc/v81/${filename}.json`,
     { signal, cache: "no-store" }
   );
 
