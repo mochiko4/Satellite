@@ -77,12 +77,12 @@ export default function CudaPerformanceDashboard() {
   );
 
   return (
-    <section className="space-y-6 rounded-2xl border p-6">
+    <section className="space-y-6 app-panel rounded-2xl p-6">
       <header>
         <h2 className="text-2xl font-bold">
           CUDA Performance Analytics
         </h2>
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-slate-300">
           PARAM Rudra | Historical synthetic benchmarks
         </p>
       </header>
@@ -91,7 +91,7 @@ export default function CudaPerformanceDashboard() {
         <label className="space-y-2">
           <span>Dataset size</span>
           <select
-            className="block w-full rounded-lg border bg-transparent p-2"
+            className="block w-full app-control rounded-lg p-2"
             value={size}
             onChange={(e) => setSize(Number(e.target.value))}
           >
@@ -106,7 +106,7 @@ export default function CudaPerformanceDashboard() {
         <label className="space-y-2">
           <span>CUDA version</span>
           <select
-            className="block w-full rounded-lg border bg-transparent p-2"
+            className="block w-full app-control rounded-lg p-2"
             value={version}
             onChange={(e) => setVersion(e.target.value)}
           >
@@ -125,8 +125,8 @@ export default function CudaPerformanceDashboard() {
           ["Peak speedup", records.length ? `${peak.toFixed(2)}x` : "N/A"],
           ["Fastest GPU", fastest ? `${fastest.gpu_grid_ms.toFixed(3)} ms` : "N/A"]
         ].map(([label, value]) => (
-          <div key={label} className="rounded-xl border p-4">
-            <p className="text-sm opacity-70">{label}</p>
+          <div key={label} className="app-panel rounded-xl p-4">
+            <p className="text-sm text-slate-300">{label}</p>
             <p className="mt-2 text-2xl font-bold">{value}</p>
           </div>
         ))}
@@ -137,7 +137,7 @@ export default function CudaPerformanceDashboard() {
           GPU Runtime Comparison
         </h3>
 
-        <p className="text-xs opacity-70">
+        <p className="text-xs text-slate-400">
           Lower execution time is better.
         </p>
 
@@ -162,7 +162,7 @@ export default function CudaPerformanceDashboard() {
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b">
+            <tr className="border-b border-white/10">
               {[
                 "Version", "Job", "CPU (ms)", "GPU (ms)",
                 "Speedup", "Pairs", "Validation"
@@ -175,7 +175,7 @@ export default function CudaPerformanceDashboard() {
             {records.map((r) => (
               <tr
                 key={`${r.job_id}-${r.run_index}`}
-                className="border-b"
+                className="border-b border-white/10"
               >
                 <td className="p-2">V{r.version}</td>
                 <td className="p-2">{r.job_id}</td>
@@ -183,7 +183,7 @@ export default function CudaPerformanceDashboard() {
                 <td className="p-2">{r.gpu_grid_ms.toFixed(3)}</td>
                 <td className="p-2">{r.speedup_cpu_grid.toFixed(2)}x</td>
                 <td className="p-2">{r.nearby_pairs.toLocaleString()}</td>
-                <td className="p-2 text-emerald-600">
+                <td className="p-2 text-emerald-400">
                   {r.validation}
                 </td>
               </tr>
@@ -204,17 +204,17 @@ export default function CudaPerformanceDashboard() {
         {data.pending_versions.map((item) => (
           <div
             key={item.version}
-            className="flex flex-wrap items-center justify-between rounded-lg border p-3"
+            className="flex flex-wrap items-center justify-between rounded-lg border border-white/10 bg-white/5 p-3"
           >
             <span>V{item.version}: {item.feature}</span>
-            <span className="text-sm text-amber-600">
+            <span className="text-sm text-amber-400">
               Pending GPU validation
             </span>
           </div>
         ))}
       </div>
 
-      <p className="text-xs opacity-70">
+      <p className="text-xs text-slate-400">
         Historical results are from separate Slurm jobs.
         Exact pair agreement does not establish real-world
         collision prediction accuracy.

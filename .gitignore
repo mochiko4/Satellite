@@ -40,9 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-
-# HPC generated artifacts
-/hpc/build/
 /hpc/profiling/
 /hpc/results/*.out
 /hpc/results/*.err
@@ -52,4 +49,3 @@ next-env.d.ts
 *.sqlite
 *.qdstrm
 __pycache__/
-

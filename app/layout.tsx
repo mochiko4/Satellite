@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "OURE | Earth Orbit Monitor & HPC Benchmarks",
-  description: "Satellite visualization, orbit propagation, collision screening, and reproducible HPC benchmarks.",
+  title: "दिगंत (digant) | Orbital Monitor & HPC Benchmarks",
+  description: "3D satellite visualization, SGP4 orbit propagation, conjunction screening, and reproducible HPC benchmarks.",
 };
 
 export default function RootLayout({

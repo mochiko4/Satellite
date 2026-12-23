@@ -12,12 +12,19 @@ import {
   ShieldAlert,
   Zap,
 } from "lucide-react";
-import { Tle, Conjunction } from "@/lib/types";
-import { parseTles } from "@/lib/tle";
+import {
+  DEFAULT_RISK_THRESHOLDS,
+  RiskThresholds,
+  Tle,
+  Conjunction,
+  riskOf,
+} from "@/lib/types";
+import { parseTlesWithStats } from "@/lib/tle";
 import { usePropagation } from "@/hooks/usePropagation";
-import { bruteForce, gridScreen, topClosest } from "@/lib/screening";
+import { bruteForce, gridScreen } from "@/lib/screening";
 import AppHeader from "@/components/AppHeader";
 import ConjunctionTable from "@/components/ConjunctionTable";
+import type { CollisionEventVisual } from "@/components/Globe";
 
 const CollisionPanel = dynamic(() => import("@/src/ui/collisionPanel"), {
   ssr: false,
@@ -41,10 +48,14 @@ const THRESHOLDS_KM = [25, 50, 100];
 export default function RadarPage() {
   const [rawTleText, setRawTleText] = useState("");
   const [tleError, setTleError] = useState("");
+  const [simulationStartMs, setSimulationStartMs] = useState<number | null>(null);
   const [satelliteCount, setSatelliteCount] = useState(1000);
   const [workerCount, setWorkerCount] = useState(4);
   const [simSpeed, setSimSpeed] = useState(5);
   const [thresholdKm, setThresholdKm] = useState(50);
+  const [riskThresholds, setRiskThresholds] = useState<RiskThresholds>(
+    DEFAULT_RISK_THRESHOLDS
+  );
   const [isScreening, setIsScreening] = useState(false);
   const [screeningStats, setScreeningStats] = useState<{
     bruteTimeMs: number;
@@ -52,8 +63,10 @@ export default function RadarPage() {
     speedup: number;
     pairCount: number;
     matches: boolean;
+    simTimestampMs: number;
   } | null>(null);
   const [conjunctions, setConjunctions] = useState<Conjunction[]>([]);
+  const [panelEvents, setPanelEvents] = useState<CollisionEventVisual[]>([]);
   const [selectedPair, setSelectedPair] = useState<[number, number] | null>(null);
   const [utcTime, setUtcTime] = useState("");
   const [collisionPanelOpen, setCollisionPanelOpen] = useState(false);
@@ -61,6 +74,7 @@ export default function RadarPage() {
 
   useEffect(() => {
     let active = true;
+    setSimulationStartMs(Date.now());
     fetch("/data/active.txt", { cache: "no-store" })
       .then((response) => {
         if (!response.ok) {
@@ -89,16 +103,32 @@ export default function RadarPage() {
     };
   }, []);
 
-  const tles = useMemo<Tle[]>(() => {
-    if (!rawTleText) return [];
-    return parseTles(rawTleText, satelliteCount);
-  }, [rawTleText, satelliteCount]);
+  const catalog = useMemo(() => {
+    if (!rawTleText || simulationStartMs === null) {
+      return { tles: [] as Tle[], stats: null, error: null as string | null };
+    }
+    try {
+      return {
+        ...parseTlesWithStats(rawTleText, satelliteCount, simulationStartMs),
+        error: null as string | null,
+      };
+    } catch (error) {
+      return {
+        tles: [] as Tle[],
+        stats: null,
+        error: error instanceof Error ? error.message : "Invalid TLE catalog",
+      };
+    }
+  }, [rawTleText, satelliteCount, simulationStartMs]);
+  const tles = catalog.tles;
 
-  const { positionsRef, velocitiesRef, simTimeRef, latencyMs } = usePropagation(
-    tles,
-    workerCount,
-    simSpeed
-  );
+  const {
+    positionsRef,
+    velocitiesRef,
+    simTimeRef,
+    snapshotSimTimeRef,
+    latencyMs,
+  } = usePropagation(tles, workerCount, simSpeed, simulationStartMs ?? undefined);
 
   const throughputSatsPerSec = useMemo(() => {
     if (latencyMs <= 0 || tles.length === 0) return 0;
@@ -106,18 +136,29 @@ export default function RadarPage() {
   }, [tles.length, latencyMs]);
 
   const handleRunScreening = useCallback(() => {
-    if (latencyMs <= 0 || positionsRef.current.length === 0) return;
+    if (
+      latencyMs <= 0 ||
+      positionsRef.current.length === 0 ||
+      !Number.isFinite(snapshotSimTimeRef.current) ||
+      snapshotSimTimeRef.current <= 0
+    ) return;
     setIsScreening(true);
 
     window.setTimeout(() => {
       try {
         const positions = positionsRef.current;
+        const snapshotMs = snapshotSimTimeRef.current;
+        const count = Math.min(tles.length, Math.floor(positions.length / 3));
+        const options = {
+          satIds: tles.slice(0, count).map((tle) => tle.noradId),
+          timestamps: new Array(count).fill(snapshotMs),
+        };
         const bruteStart = performance.now();
-        const brutePairs = bruteForce(positions, thresholdKm);
+        const brutePairs = bruteForce(positions, thresholdKm, options);
         const bruteTimeMs = performance.now() - bruteStart;
 
         const gridStart = performance.now();
-        const gridPairs = gridScreen(positions, thresholdKm);
+        const gridPairs = gridScreen(positions, thresholdKm, options);
         const gridTimeMs = performance.now() - gridStart;
 
         const matches =
@@ -128,22 +169,38 @@ export default function RadarPage() {
               pair.b === gridPairs[index].b &&
               Math.abs(pair.distKm - gridPairs[index].distKm) <= 1e-4
           );
-        const closest = topClosest(gridPairs, 5);
-
         setScreeningStats({
           bruteTimeMs,
           gridTimeMs,
           speedup: bruteTimeMs / Math.max(gridTimeMs, 0.001),
           pairCount: gridPairs.length,
           matches,
+          simTimestampMs: snapshotMs,
         });
-        setConjunctions(closest);
-        setSelectedPair(closest.length > 0 ? [closest[0].a, closest[0].b] : null);
+        setConjunctions(gridPairs);
+        setPanelEvents([]);
+        const closestPair = gridPairs.reduce(
+          (closest, pair) => (pair.distKm < closest.distKm ? pair : closest),
+          gridPairs[0]
+        );
+        setSelectedPair(
+          closestPair ? [closestPair.a, closestPair.b] : null
+        );
       } finally {
         setIsScreening(false);
       }
     }, 20);
-  }, [latencyMs, positionsRef, thresholdKm]);
+  }, [latencyMs, positionsRef, snapshotSimTimeRef, thresholdKm, tles]);
+
+  const collisionEvents = useMemo<CollisionEventVisual[]>(() => {
+    if (panelEvents.length > 0) return panelEvents;
+    return conjunctions.map((c) => ({
+      objectA: c.a,
+      objectB: c.b,
+      distance: c.distKm,
+      riskLevel: riskOf(c.distKm, riskThresholds),
+    }));
+  }, [panelEvents, conjunctions, riskThresholds]);
 
   const firstTle = tles[0];
 
@@ -151,258 +208,283 @@ export default function RadarPage() {
     <div className="app-shell">
       <AppHeader
         active="radar"
-        status={tleError ? "DATA UNAVAILABLE" : rawTleText ? "CATALOG LOADED" : "LOADING DATA"}
+        status={tleError || catalog.error ? "DATA UNAVAILABLE" : undefined}
         timestamp={utcTime}
       />
 
-      <main className="mx-auto w-full max-w-[1680px] px-4 py-6 sm:px-6 lg:px-8">
-        <section className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <main className="mx-auto w-full max-w-[1560px] px-4 py-6 sm:px-6 lg:px-8 space-y-5">
+        <section className="app-fade-up flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-[#2a9d8f]">
-              Space situational awareness
-            </p>
-            <h1 className="text-2xl font-bold tracking-tight text-[#0b1f33] sm:text-3xl">
-              Earth and satellite operations
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              Live orbital monitor
             </h1>
-            <p className="mt-1 max-w-2xl text-sm text-slate-600">
-              Inspect the live Earth-centered satellite view, review TLE inputs, and screen
-              close approaches using the browser propagation engine.
+            <p className="mt-1 max-w-xl text-sm text-slate-300">
+              Track active satellites in 3D and screen close approaches.
             </p>
           </div>
+
           <button
-            className="app-button app-button-secondary"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/10 px-4 text-xs font-semibold text-white backdrop-blur-md transition-all hover:bg-white/20 active:scale-[0.985] cursor-pointer"
             onClick={() => setCollisionPanelOpen(true)}
             type="button"
           >
-            <ShieldAlert className="h-4 w-4" />
-            Open collision engine
+            <ShieldAlert className="h-4 w-4 text-teal-300" />
+            Collision engine
           </button>
         </section>
 
-        {tleError && (
+        {(tleError || catalog.error) && (
           <div
-            className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
             role="alert"
           >
-            Could not load the satellite catalog: {tleError}
+            Could not load the satellite catalog: {tleError || catalog.error}
           </div>
         )}
 
-        <section className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Live telemetry">
-          <MetricCard
+        {/* ── Hero 3D Orbital Stage ── */}
+        <section
+          id="visualization"
+          className="app-fade-up scroll-mt-24 overflow-hidden"
+          style={{ animationDelay: "60ms" }}
+        >
+          <div className="h-[480px] overflow-hidden sm:h-[580px] lg:h-[620px]">
+            <Globe
+              positionsRef={positionsRef}
+              simTimeRef={simTimeRef}
+              snapshotSimTimeRef={snapshotSimTimeRef}
+              count={tles.length}
+              pair={selectedPair}
+              onSelectPair={setSelectedPair}
+              tles={tles}
+              collisionEvents={collisionEvents}
+              focusedObject={focusedObject}
+            />
+          </div>
+        </section>
+
+        {/* ── Live Engine Telemetry Strip ── */}
+        <section
+          className="app-fade-up grid grid-cols-2 gap-3 lg:grid-cols-4"
+          aria-label="Live engine telemetry"
+          style={{ animationDelay: "90ms" }}
+        >
+          <TelemetryPill
             icon={<Layers3 className="h-4 w-4" />}
-            label="Tracked satellites"
+            label="Satellites"
             value={tles.length ? tles.length.toLocaleString() : "—"}
-            detail={rawTleText ? "Parsed from active TLE catalog" : "Waiting for TLE data"}
+            summary="Active orbital objects currently tracked in 3D."
+            importance="Determines how many trajectories are propagated and screened for close approaches."
           />
-          <MetricCard
+          <TelemetryPill
             icon={<Cpu className="h-4 w-4" />}
-            label="Browser workers"
-            value={`${workerCount}`}
-            detail="JavaScript SGP4 worker pool"
+            label="Workers"
+            value={`${workerCount} ${workerCount === 1 ? "thread" : "threads"}`}
+            summary="Parallel browser Web Workers computing SGP4 orbits."
+            importance="Splits orbit math across CPU cores so the 3D view stays smooth at higher counts."
           />
-          <MetricCard
+          <TelemetryPill
             icon={<Activity className="h-4 w-4" />}
-            label="Propagation tick"
+            label="Tick"
             value={latencyMs > 0 ? `${latencyMs} ms` : "Starting…"}
-            detail="Rolling browser-worker latency"
+            summary="Time taken to compute one full position update."
+            importance="Lower tick latency means smoother, more responsive real-time satellite motion."
           />
-          <MetricCard
+          <TelemetryPill
             icon={<Radio className="h-4 w-4" />}
             label="Throughput"
-            value={throughputSatsPerSec ? throughputSatsPerSec.toLocaleString() : "—"}
-            detail="Satellite updates per second"
+            value={throughputSatsPerSec ? `${throughputSatsPerSec.toLocaleString()} /s` : "—"}
+            summary="Satellite position updates calculated every second."
+            importance="Measures how efficiently your browser scales orbital propagation."
           />
         </section>
 
-        <div className="grid items-start gap-5 xl:grid-cols-[290px_minmax(0,1fr)]">
-          <aside className="space-y-4">
-            <section className="app-panel p-4 sm:p-5" aria-labelledby="configuration-title">
-              <div className="mb-4 flex items-center gap-2">
-                <Cpu className="h-4 w-4 text-[#1e5f8a]" />
-                <h2 id="configuration-title" className="text-sm font-bold text-[#0b1f33]">
-                  Live view controls
-                </h2>
-              </div>
-
-              <div className="space-y-5">
-                <ControlGroup label="Satellite count" value={`${tles.length.toLocaleString()} loaded`}>
-                  <div className="grid grid-cols-3 gap-2">
-                    {SATELLITE_COUNTS.map((count) => (
-                      <ChoiceButton
-                        key={count}
-                        selected={satelliteCount === count}
-                        onClick={() => setSatelliteCount(count)}
-                      >
-                        {count.toLocaleString()}
-                      </ChoiceButton>
-                    ))}
-                  </div>
-                </ControlGroup>
-
-                <ControlGroup label="Browser worker count" value={`${workerCount} workers`}>
-                  <div className="grid grid-cols-4 gap-2">
-                    {THREAD_COUNTS.map((count) => (
-                      <ChoiceButton
-                        key={count}
-                        selected={workerCount === count}
-                        onClick={() => setWorkerCount(count)}
-                      >
-                        {count}
-                      </ChoiceButton>
-                    ))}
-                  </div>
-                </ControlGroup>
-
-                <ControlGroup label="Simulation rate" value={`${simSpeed}× real time`}>
-                  <div className="grid grid-cols-4 gap-2">
-                    {SIMULATION_SPEEDS.map((speed) => (
-                      <ChoiceButton
-                        key={speed}
-                        selected={simSpeed === speed}
-                        onClick={() => setSimSpeed(speed)}
-                      >
-                        {speed}×
-                      </ChoiceButton>
-                    ))}
-                  </div>
-                </ControlGroup>
-
-                <ControlGroup label="Collision threshold" value={`${thresholdKm} km`}>
-                  <div className="grid grid-cols-3 gap-2">
-                    {THRESHOLDS_KM.map((threshold) => (
-                      <ChoiceButton
-                        key={threshold}
-                        selected={thresholdKm === threshold}
-                        onClick={() => setThresholdKm(threshold)}
-                      >
-                        {threshold} km
-                      </ChoiceButton>
-                    ))}
-                  </div>
-                </ControlGroup>
-
-                <div>
-                  <button
-                    className="app-button app-button-primary w-full"
-                    disabled={latencyMs <= 0 || isScreening || !tles.length}
-                    onClick={handleRunScreening}
-                    type="button"
-                  >
-                    <Zap className="h-4 w-4" />
-                    {isScreening ? "Screening…" : "Run live screening"}
-                  </button>
-                  <p className="mt-2 text-center text-xs text-slate-500">
-                    Browser brute-force and spatial-grid parity check
-                  </p>
-                </div>
-              </div>
-            </section>
-
-            <section id="tle-data" className="app-panel scroll-mt-24 p-4 sm:p-5">
-              <div className="mb-3 flex items-center gap-2">
-                <Database className="h-4 w-4 text-[#1e5f8a]" />
-                <h2 className="text-sm font-bold text-[#0b1f33]">TLE catalog</h2>
-              </div>
-              <p className="text-xs leading-5 text-slate-600">
-                The viewer uses the existing CelesTrak active catalog and parses standard
-                three-line TLE records. Satellite count changes select a prefix of this source.
+        {/* ── Sleek Horizontal Control Dock ── */}
+        <section
+          className="app-panel app-fade-up p-4 sm:p-5"
+          aria-labelledby="configuration-title"
+          style={{ animationDelay: "120ms" }}
+        >
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3.5">
+            <div>
+              <h2 id="configuration-title" className="text-sm font-bold text-white">
+                Simulation &amp; screening controls
+              </h2>
+              <p className="text-xs text-slate-300">
+                Adjust propagation scale and proximity thresholds, then screen the live orbital snapshot.
               </p>
-              {firstTle && (
-                <details className="mt-3 rounded-lg bg-slate-50 p-3">
-                  <summary className="cursor-pointer text-xs font-semibold text-[#1e5f8a]">
-                    Show sample record · {firstTle.name}
-                  </summary>
-                  <code className="mt-2 block break-all text-[10px] leading-5 text-slate-600">
-                    {firstTle.line1}
-                    <br />
-                    {firstTle.line2}
-                  </code>
-                </details>
-              )}
-            </section>
-          </aside>
-
-          <div className="min-w-0 space-y-5">
-            <section id="visualization" className="app-panel scroll-mt-24 overflow-hidden p-3 sm:p-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-                <div>
-                  <h2 className="text-base font-bold text-[#0b1f33]">Earth and satellite visualization</h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Earth-fixed texture rotation · satellite positions in ECI · drag to rotate, scroll to zoom
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-2 rounded-full bg-[#2a9d8f]/10 px-3 py-1.5 text-xs font-semibold text-[#18766c]">
-                  <span className="app-status-dot" />
-                  Earth scene active
-                </span>
-              </div>
-              <div className="h-[460px] overflow-hidden rounded-xl sm:h-[540px]">
-                <Globe
-                  positionsRef={positionsRef}
-                  simTimeRef={simTimeRef}
-                  count={tles.length}
-                  pair={selectedPair}
-                  focusedObject={focusedObject}
-                />
-              </div>
-            </section>
-
-            {screeningStats && (
-              <section className="app-panel p-4 sm:p-5" aria-labelledby="screening-report-title">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 id="screening-report-title" className="text-sm font-bold text-[#0b1f33]">
-                      Browser screening comparison
-                    </h2>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Measured on this browser for {tles.length.toLocaleString()} satellites at a{" "}
-                      {thresholdKm} km threshold.
-                    </p>
-                  </div>
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${
-                      screeningStats.matches
-                        ? "bg-emerald-50 text-emerald-800"
-                        : "bg-rose-50 text-rose-800"
-                    }`}
-                  >
-                    {screeningStats.matches ? (
-                      <CheckCircle2 className="h-4 w-4" />
-                    ) : (
-                      <Activity className="h-4 w-4" />
-                    )}
-                    {screeningStats.matches ? "Results match" : "Results differ"}
-                  </span>
-                </div>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <ResultMetric label="Brute-force O(N²)" value={`${screeningStats.bruteTimeMs.toFixed(2)} ms`} />
-                  <ResultMetric label="Spatial grid" value={`${screeningStats.gridTimeMs.toFixed(2)} ms`} />
-                  <ResultMetric label="Measured ratio" value={`${screeningStats.speedup.toFixed(2)}×`} />
-                  <ResultMetric label="Close pairs" value={screeningStats.pairCount.toLocaleString()} />
-                </div>
-                <p className="mt-3 text-xs text-slate-500">
-                  This is a browser JavaScript comparison, not a native C++ or OpenMP result.
-                  Native benchmark history is available on the HPC Results page.
-                </p>
-              </section>
-            )}
-
-            <section id="screening-results" className="scroll-mt-24">
-              <ConjunctionTable
-                conjunctions={conjunctions}
-                selectedPair={selectedPair}
-                onSelectPair={setSelectedPair}
-                tles={tles}
-              />
-            </section>
+            </div>
+            <button
+              className="app-button app-button-primary min-w-[190px]"
+              disabled={latencyMs <= 0 || isScreening || !tles.length}
+              onClick={handleRunScreening}
+              type="button"
+            >
+              <Zap className="h-4 w-4" />
+              {isScreening ? "Screening…" : "Run live screening"}
+            </button>
           </div>
-        </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <ControlGroup
+              label="Satellite count"
+              summary="Number of active satellites loaded into the 3D view and screening pool."
+              importance="Higher counts test real-world orbital density and parallel scaling."
+            >
+              <div className="grid grid-cols-3 gap-1.5">
+                {SATELLITE_COUNTS.map((count) => (
+                  <ChoiceButton
+                    key={count}
+                    selected={satelliteCount === count}
+                    onClick={() => setSatelliteCount(count)}
+                  >
+                    {count.toLocaleString()}
+                  </ChoiceButton>
+                ))}
+              </div>
+            </ControlGroup>
+
+            <ControlGroup
+              label="Browser workers"
+              summary="Parallel Web Worker threads computing SGP4 orbital positions."
+              importance="Matches your CPU cores to keep frame updates smooth at higher counts."
+            >
+              <div className="grid grid-cols-4 gap-1.5">
+                {THREAD_COUNTS.map((count) => (
+                  <ChoiceButton
+                    key={count}
+                    selected={workerCount === count}
+                    onClick={() => setWorkerCount(count)}
+                  >
+                    {count}
+                  </ChoiceButton>
+                ))}
+              </div>
+            </ControlGroup>
+
+            <ControlGroup
+              label="Simulation rate"
+              summary="Time-lapse multiplier from real-time (1×) up to 30× fast-forward."
+              importance="Speeds up orbital motion so you can watch satellites converge sooner."
+            >
+              <div className="grid grid-cols-4 gap-1.5">
+                {SIMULATION_SPEEDS.map((speed) => (
+                  <ChoiceButton
+                    key={speed}
+                    selected={simSpeed === speed}
+                    onClick={() => setSimSpeed(speed)}
+                  >
+                    {speed}×
+                  </ChoiceButton>
+                ))}
+              </div>
+            </ControlGroup>
+
+            <ControlGroup
+              label="Screening range"
+              summary="Maximum 3D separation distance (km) flagged as a close approach."
+              importance="Wider ranges catch early-warning pairs; narrower ranges isolate the closest encounters."
+            >
+              <div className="grid grid-cols-3 gap-1.5">
+                {THRESHOLDS_KM.map((threshold) => (
+                  <ChoiceButton
+                    key={threshold}
+                    selected={thresholdKm === threshold}
+                    onClick={() => setThresholdKm(threshold)}
+                  >
+                    {threshold} km
+                  </ChoiceButton>
+                ))}
+              </div>
+            </ControlGroup>
+          </div>
+
+          <div
+            id="tle-data"
+            className="mt-4 scroll-mt-24 border-t border-white/10 pt-3 text-[11px] text-slate-400"
+          >
+            <details className="group">
+              <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 select-none">
+                <span className="inline-flex items-center gap-2">
+                  <Database className="h-3.5 w-3.5 text-teal-300" />
+                  <span className="font-semibold text-slate-200">CelesTrak TLE catalog</span>
+                  {catalog.stats && (
+                    <span>
+                      · {catalog.stats.uniqueRecords.toLocaleString()} unique NORAD IDs (
+                      {catalog.stats.totalRecords.toLocaleString()} records,{" "}
+                      {catalog.stats.duplicateRecordsRemoved.toLocaleString()} duplicates removed)
+                    </span>
+                  )}
+                </span>
+                {firstTle && (
+                  <span className="font-semibold text-teal-300 group-hover:underline">
+                    Inspect sample TLE · {firstTle.name}
+                  </span>
+                )}
+              </summary>
+              {firstTle && (
+                <code className="mt-2.5 block break-all rounded-lg border border-white/10 bg-slate-950/60 px-3 py-2 text-[10px] leading-5 text-slate-300">
+                  {firstTle.line1}
+                  <br />
+                  {firstTle.line2}
+                </code>
+              )}
+            </details>
+          </div>
+        </section>
+
+        {screeningStats && (
+          <section className="app-panel app-fade-up p-4 sm:p-5" aria-labelledby="screening-report-title">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 id="screening-report-title" className="text-sm font-bold text-white">
+                  Browser screening comparison
+                </h2>
+                <p className="mt-1 text-xs text-slate-400">
+                  Measured on this browser for {tles.length.toLocaleString()} satellites at a{" "}
+                  {thresholdKm} km threshold.
+                </p>
+              </div>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${
+                  screeningStats.matches
+                    ? "border-emerald-400/30 bg-emerald-500/15 text-emerald-300"
+                    : "border-rose-400/30 bg-rose-500/15 text-rose-300"
+                }`}
+              >
+                {screeningStats.matches ? (
+                  <CheckCircle2 className="h-4 w-4" />
+                ) : (
+                  <Activity className="h-4 w-4" />
+                )}
+                {screeningStats.matches ? "Results match" : "Results differ"}
+              </span>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <ResultMetric label="Brute-force O(N²)" value={`${screeningStats.bruteTimeMs.toFixed(2)} ms`} />
+              <ResultMetric label="Spatial grid" value={`${screeningStats.gridTimeMs.toFixed(2)} ms`} />
+              <ResultMetric label="Measured ratio" value={`${screeningStats.speedup.toFixed(2)}×`} />
+              <ResultMetric label="Close pairs" value={screeningStats.pairCount.toLocaleString()} />
+            </div>
+          </section>
+        )}
+
+        <section id="screening-results" className="app-fade-up scroll-mt-24" style={{ animationDelay: "160ms" }}>
+          <ConjunctionTable
+            conjunctions={conjunctions}
+            selectedPair={selectedPair}
+            onSelectPair={setSelectedPair}
+            tles={tles}
+            thresholds={riskThresholds}
+            simTimestampMs={screeningStats?.simTimestampMs ?? null}
+          />
+        </section>
       </main>
 
       <CollisionPanel
         positionsRef={positionsRef}
         velocitiesRef={velocitiesRef}
+        snapshotSimTimeRef={snapshotSimTimeRef}
         totalObjects={tles.length}
         tles={tles}
         selectedPair={selectedPair}
@@ -410,6 +492,8 @@ export default function RadarPage() {
           setSelectedPair(pair);
           if (pair) setFocusedObject(pair[0]);
         }}
+        onRiskThresholdsChange={setRiskThresholds}
+        onEventsChange={setPanelEvents}
         onSelectEvent={(event) => {
           if (event) setFocusedObject(event.objectA);
         }}
@@ -420,47 +504,110 @@ export default function RadarPage() {
   );
 }
 
-function MetricCard({
+function TelemetryPill({
   icon,
   label,
   value,
-  detail,
+  summary,
+  importance,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
-  detail: string;
+  summary: string;
+  importance: string;
 }) {
+  const [open, setOpen] = useState(false);
+
   return (
-    <article className="app-panel flex items-start justify-between gap-3 p-4">
+    <div
+      tabIndex={0}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+      className={`relative flex items-center justify-between gap-3 rounded-xl px-4 py-3 transition-all duration-150 focus-visible:outline-2 focus-visible:outline-teal-400 ${
+        open
+          ? "z-50 -translate-y-0.5 bg-white/[0.08] backdrop-blur-md"
+          : "z-10 bg-transparent hover:bg-white/[0.04]"
+      }`}
+    >
       <div className="min-w-0">
-        <p className="text-xs font-medium text-slate-500">{label}</p>
-        <p className="mt-1 text-2xl font-bold tracking-tight text-[#0b1f33]">{value}</p>
-        <p className="mt-1 truncate text-xs text-slate-500">{detail}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          {label}
+        </p>
+        <p className="mt-0.5 text-xl font-bold tracking-tight tabular-nums text-white">
+          {value}
+        </p>
       </div>
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#1e5f8a]/10 text-[#1e5f8a]">
+      <span
+        className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/[0.06] text-teal-300 transition-transform duration-150 ${
+          open ? "scale-105 bg-white/[0.12]" : ""
+        }`}
+      >
         {icon}
       </span>
-    </article>
+
+      {open && (
+        <div
+          role="tooltip"
+          className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2.5 w-64 -translate-x-1/2 rounded-xl border border-slate-700/80 bg-[#071322]/95 p-3 text-left text-xs text-slate-100 shadow-2xl backdrop-blur-md"
+        >
+          <p className="font-semibold text-teal-300">{label}</p>
+          <p className="mt-1 leading-relaxed text-slate-200">{summary}</p>
+          <p className="mt-1.5 border-t border-white/10 pt-1.5 text-[11px] leading-relaxed text-slate-300">
+            <span className="font-semibold text-white">Why it matters:</span> {importance}
+          </p>
+        </div>
+      )}
+    </div>
   );
 }
 
 function ControlGroup({
   label,
-  value,
+  summary,
+  importance,
   children,
 }: {
   label: string;
-  value: string;
+  summary: string;
+  importance: string;
   children: React.ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
+
   return (
-    <div>
+    <div
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+      className={`relative rounded-xl border p-3 transition-colors duration-150 ${
+        open
+          ? "z-50 border-teal-400/50 bg-white/[0.08]"
+          : "z-10 border-white/10 bg-white/[0.04]"
+      }`}
+    >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <label className="text-xs font-semibold text-slate-700">{label}</label>
-        <span className="text-[11px] text-slate-500">{value}</span>
+        <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+          {label}
+        </label>
       </div>
       {children}
+
+      {open && (
+        <div
+          role="tooltip"
+          className="pointer-events-none absolute bottom-full left-1/2 z-50 mb-2.5 w-64 -translate-x-1/2 rounded-xl border border-slate-700/80 bg-[#0b1f33] p-3 text-left text-xs text-slate-100 shadow-2xl"
+        >
+          <p className="font-semibold text-teal-300">{label}</p>
+          <p className="mt-1 leading-relaxed text-slate-200">{summary}</p>
+          <p className="mt-1.5 border-t border-white/10 pt-1.5 text-[11px] leading-relaxed text-slate-300">
+            <span className="font-semibold text-white">Why it matters:</span> {importance}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -476,10 +623,10 @@ function ChoiceButton({
 }) {
   return (
     <button
-      className={`min-h-9 rounded-lg border px-2 text-xs font-semibold transition-colors ${
+      className={`min-h-9 rounded-lg border px-2 text-xs font-semibold transition-all duration-150 active:scale-[0.97] ${
         selected
-          ? "border-[#1e5f8a] bg-[#1e5f8a] text-white"
-          : "border-slate-200 bg-white text-slate-600 hover:border-[#2a9d8f] hover:text-[#1e5f8a]"
+          ? "border-teal-400/60 bg-gradient-to-b from-[#1e5f8a] to-[#2a9d8f] text-white shadow-sm"
+          : "border-white/15 bg-white/[0.04] text-slate-300 hover:border-teal-400/50 hover:bg-white/[0.08] hover:text-white"
       }`}
       onClick={onClick}
       type="button"
@@ -492,9 +639,9 @@ function ChoiceButton({
 
 function ResultMetric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-slate-50 px-3 py-3">
-      <p className="text-[11px] font-medium text-slate-500">{label}</p>
-      <p className="mt-1 text-lg font-bold text-[#0b1f33]">{value}</p>
+    <div className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-3">
+      <p className="text-[11px] font-medium text-slate-400">{label}</p>
+      <p className="mt-1 text-lg font-bold text-white">{value}</p>
     </div>
   );
 }

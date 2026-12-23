@@ -83,10 +83,10 @@ function Metric({
 }) {
   return (
     <article className="app-panel p-4">
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-400">
         {label}
       </p>
-      <p className="mt-2 text-2xl font-bold text-[#0b1f33]">
+      <p className="mt-2 text-2xl font-bold text-slate-100">
         {value}
       </p>
     </article>
@@ -229,20 +229,20 @@ export default function ParamRudraDashboard() {
     <section className="my-6 space-y-5">
 
       <div className="app-panel p-5">
-        <p className="text-xs font-semibold uppercase text-[#2a9d8f]">
+        <p className="text-xs font-semibold uppercase text-teal-400">
           High Performance Computing
         </p>
 
-        <h2 className="mt-1 text-2xl font-bold text-[#0b1f33]">
+        <h2 className="mt-1 text-2xl font-bold text-slate-100">
           Param Rudra Simulation Results
         </h2>
 
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-300">
           {summary.cluster} | {summary.gpu} |
           {" "}{summary.cpu_cores} CPU cores
         </p>
 
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-slate-400">
           Historical simulation:
           {" "}{summary.simulation_start}
           {" to "}{summary.simulation_end}
@@ -276,7 +276,7 @@ export default function ParamRudraDashboard() {
 
       <div className="app-panel space-y-4 p-5">
 
-        <h3 className="text-lg font-bold text-[#0b1f33]">
+        <h3 className="text-lg font-bold text-slate-100">
           MPI + OpenMP + CUDA Performance
         </h3>
 
@@ -345,12 +345,12 @@ export default function ParamRudraDashboard() {
               </strong>
             </div>
 
-            <div className="h-4 overflow-hidden rounded bg-slate-100">
+            <div className="h-4 overflow-hidden rounded bg-slate-800">
               <div
                 className={
                   b.job_id === selected.job_id
-                    ? "h-full rounded bg-[#2a9d8f]"
-                    : "h-full rounded bg-[#1e5f8a]"
+                    ? "h-full rounded bg-teal-500"
+                    : "h-full rounded bg-sky-500"
                 }
                 style={{
                   width: `${
@@ -365,7 +365,7 @@ export default function ParamRudraDashboard() {
           </div>
         ))}
 
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-400">
           {mode === "FULL"
             ? "CPU validation at every sampled timestamp."
             : mode === "SAMPLED"
@@ -379,11 +379,11 @@ export default function ParamRudraDashboard() {
 
       <div className="app-panel p-5">
 
-        <h3 className="text-lg font-bold text-[#0b1f33]">
+        <h3 className="text-lg font-bold text-slate-100">
           Proximity Timeline
         </h3>
 
-        <p className="mb-4 text-xs text-slate-500">
+        <p className="mb-4 text-xs text-slate-400">
           Maximum simultaneous proximity pairs
           within each UTC hour.
         </p>
@@ -396,7 +396,7 @@ export default function ParamRudraDashboard() {
               title={`${h.hour}:00 UTC | ${h.count} pairs`}
             >
               <div
-                className="w-full rounded-t bg-[#1e5f8a]"
+                className="w-full rounded-t bg-sky-500"
                 style={{
                   height: `${100 * h.count / maxHourly}%`
                 }}
@@ -405,7 +405,7 @@ export default function ParamRudraDashboard() {
           ))}
         </div>
 
-        <div className="mt-2 flex justify-between text-xs text-slate-500">
+        <div className="mt-2 flex justify-between text-xs text-slate-400">
           <span>Simulation start</span>
           <span>Simulation end</span>
         </div>
@@ -414,7 +414,7 @@ export default function ParamRudraDashboard() {
 
       <div className="app-panel space-y-4 p-5">
 
-        <h3 className="text-lg font-bold text-[#0b1f33]">
+        <h3 className="text-lg font-bold text-slate-100">
           Refined Satellite Proximity Results
         </h3>
 
@@ -469,7 +469,7 @@ export default function ParamRudraDashboard() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
 
-            <thead className="bg-slate-100">
+            <thead className="bg-slate-800">
               <tr>
                 {[
                   "Satellite A",
@@ -490,18 +490,18 @@ export default function ParamRudraDashboard() {
               {visible.map(e => (
                 <tr
                   key={`${e.satellite_a.id}-${e.satellite_b.id}`}
-                  className="border-b border-slate-100"
+                  className="border-b border-slate-700"
                 >
                   <td className="p-3">
                     {e.satellite_a.name}
-                    <div className="text-slate-500">
+                    <div className="text-slate-400">
                       {e.satellite_a.id}
                     </div>
                   </td>
 
                   <td className="p-3">
                     {e.satellite_b.name}
-                    <div className="text-slate-500">
+                    <div className="text-slate-400">
                       {e.satellite_b.id}
                     </div>
                   </td>
@@ -529,7 +529,7 @@ export default function ParamRudraDashboard() {
         </div>
 
         {visible.length === 0 && (
-          <p className="p-4 text-sm text-slate-500">
+          <p className="p-4 text-sm text-slate-400">
             No matching satellite pairs.
           </p>
         )}
@@ -560,7 +560,7 @@ export default function ParamRudraDashboard() {
 
         </div>
 
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-400">
           One refined minimum per satellite pair.
           Classifications are preliminary.
           Distance alone does not establish collision risk.
