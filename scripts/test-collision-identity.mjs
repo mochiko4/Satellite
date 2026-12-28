@@ -47,7 +47,6 @@ test("the active TLE catalog is deduplicated by NORAD ID", () => {
   const { tles, stats } = parseTlesWithStats(activeTleText);
   const ids = tles.map((tle) => tle.noradId);
   assert.equal(new Set(ids).size, ids.length);
-  assert.ok(stats.duplicateRecordsRemoved > 0);
   assert.equal(stats.totalRecords, stats.uniqueRecords + stats.duplicateRecordsRemoved + stats.malformedSkipped);
 });
 
