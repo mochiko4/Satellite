@@ -1,5 +1,8 @@
 "use client";
 
+import { formatIST } from "@/lib/formatTime";
+
+
 
 
 import { useEffect, useMemo, useState } from "react";
@@ -248,15 +251,15 @@ function ParamRudraResults({
           {version === "v9"
             ? "Prediction window:"
             : "Historical prediction window:"}
-          {" "}{new Date(summary.simulation_start).toLocaleString("en-GB", { timeZone: "UTC" })}
-          {" to "}{new Date(summary.simulation_end).toLocaleString("en-GB", { timeZone: "UTC" })} UTC
+          {" "}{formatIST(summary.simulation_start)}
+          {" to "}{formatIST(summary.simulation_end)}
         </p>
 
         <p className="mt-3 text-xs leading-relaxed text-slate-400">
           {summary.data_source && (
             <span className="mt-2 block">
               Source: {summary.data_source}
-              {" | Retrieved: "}{summary.fetched_at ? new Date(summary.fetched_at).toLocaleString("en-GB", { timeZone: "UTC" }) + " UTC" : "Unavailable"}
+              {" | Retrieved: "}{summary.fetched_at ? formatIST(summary.fetched_at) : "Unavailable"}
             </span>
           )}
         </p>
@@ -465,7 +468,7 @@ function ParamRudraResults({
 
         <p className="mb-4 text-xs text-slate-400">
           Maximum sampled proximity pairs
-          within each UTC hour.
+          within each hourly interval (shown in IST).
         </p>
 
         <div className="flex h-48 items-end gap-1">
@@ -473,7 +476,7 @@ function ParamRudraResults({
             <div
               key={h.hour}
               className="flex h-full min-w-0 flex-1 items-end"
-              title={`${h.hour}:00 UTC | ${h.count} pairs`}
+              title={`${formatIST(h.hour + ':00:00Z')} | ${h.count} pairs`}
             >
               <div
                 className="w-full rounded-t bg-sky-500"
@@ -508,7 +511,7 @@ function ParamRudraResults({
                   "Satellite B",
                   "Distance (m)",
                   "Relative speed (km/s)",
-                  "Refined TCA (UTC)"
+                  "Refined TCA (IST)"
                 ].map(label => (
                   <th key={label} className="p-3">
                     {label}
@@ -546,7 +549,7 @@ function ParamRudraResults({
                   </td>
 
                   <td className="p-3">
-                    {e.tca_utc}
+                    {formatIST(e.tca_utc)}
                   </td>
                 </tr>
               ))}

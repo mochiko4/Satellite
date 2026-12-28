@@ -1,16 +1,16 @@
 #!/bin/bash
-#SBATCH --job-name=oure-collision-omp
+#SBATCH --job-name=digant-collision-omp
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --time=00:10:00
-#SBATCH --output=oure-collision-omp-%j.out
+#SBATCH --output=digant-collision-omp-%j.out
 
 set -euo pipefail
 
 ROOT="${PROJECT_ROOT:-$SLURM_SUBMIT_DIR}"
 cd "$ROOT"
-TLE_FILE="${TLE_FILE:-public/data/active.txt}"
+TLE_FILE="${TLE_FILE:-public/data/benchmark-fixed.txt}"
 REFERENCE_FILE="${REFERENCE_FILE:-hpc/input/js-reference-500.csv}"
 SATELLITE_COUNT="${SATELLITE_COUNT:-500}"
 EPOCH="${EPOCH:-2026-12-01T00:00:00Z}"

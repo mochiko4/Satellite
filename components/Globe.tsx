@@ -1,13 +1,16 @@
 "use client";
+import { formatIST } from "@/lib/formatTime";
+
 
 import React, { useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Html, OrbitControls, Stars, useTexture } from "@react-three/drei";
+import { Html, OrbitControls, useTexture } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { gstime, propagate, twoline2satrec } from "../lib/satellite";
 import type { RiskLevel, Tle } from "../lib/types";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import SpaceEnvironment from "./SpaceEnvironment";
 
 export interface CollisionEventVisual {
   objectA: number;
@@ -29,6 +32,11 @@ export interface GlobeProps {
   tles?: Tle[];
   collisionEvents?: CollisionEventVisual[];
   focusedObject?: number | null;
+  onSelectSat?: (satIndex: number) => void;
+  visibleMask?: Uint8Array | null;
+  escapeTrajectory?: number[][] | null;
+  debrisCloud?: number[][] | null;
+  warningLevel?: string | null;
 }
 
 const SCALE = 1 / 1000;
@@ -460,17 +468,27 @@ function SatelliteFleet({
   count,
   pair,
   onSelectPair,
+  onSelectSat,
+  visibleMask = null,
   tles = [],
   collisionEvents = [],
   visibleRisks,
+  escapeTrajectory = null,
+  debrisCloud = null,
+  warningLevel = null,
 }: {
   positionsRef: React.MutableRefObject<Float32Array>;
   count: number;
   pair: [number, number] | null;
   onSelectPair?: (pair: [number, number] | null) => void;
+  onSelectSat?: (satIndex: number) => void;
+  visibleMask?: Uint8Array | null;
   tles?: Tle[];
   collisionEvents?: CollisionEventVisual[];
   visibleRisks: Record<RiskLevel, boolean>;
+  escapeTrajectory?: number[][] | null;
+  debrisCloud?: number[][] | null;
+  warningLevel?: string | null;
 }) {
   const pointsRef = useRef<THREE.Points>(null);
   const markerARef = useRef<THREE.Group>(null);
@@ -483,6 +501,8 @@ function SatelliteFleet({
   const multiLinesRef = useRef<THREE.LineSegments>(null);
   const multiBeaconsRef = useRef<THREE.InstancedMesh>(null);
   const renderedEventsRef = useRef<CollisionEventVisual[]>([]);
+  const pointIndexMapRef = useRef<Int32Array>(new Int32Array(0));
+  const pointerDownRef = useRef<{ x: number; y: number; t: number }>({ x: 0, y: 0, t: 0 });
 
   const selectedLineObj = useMemo(
     () =>
@@ -527,6 +547,10 @@ function SatelliteFleet({
     let posA: [number, number, number] | null = null;
     let posB: [number, number, number] | null = null;
     let validPointCount = 0;
+    if (pointIndexMapRef.current.length < n) {
+      pointIndexMapRef.current = new Int32Array(n);
+    }
+    const indexMap = pointIndexMapRef.current;
 
     for (let i = 0; i < n; i++) {
       const o = i * 3;
@@ -537,11 +561,15 @@ function SatelliteFleet({
       }
 
       const sx = x * SCALE, sy = z * SCALE, sz = -y * SCALE;
-      const pointOffset = validPointCount * 3;
-      dst[pointOffset] = sx;
-      dst[pointOffset + 1] = sy;
-      dst[pointOffset + 2] = sz;
-      validPointCount += 1;
+      const isVisible = !visibleMask || visibleMask[i] === 1 || (pair !== null && (i === pair[0] || i === pair[1]));
+      if (isVisible) {
+        const pointOffset = validPointCount * 3;
+        dst[pointOffset] = sx;
+        dst[pointOffset + 1] = sy;
+        dst[pointOffset + 2] = sz;
+        indexMap[validPointCount] = i;
+        validPointCount += 1;
+      }
       if (pair) {
         if (i === pair[0]) posA = [sx, sy, sz];
         if (i === pair[1]) posB = [sx, sy, sz];
@@ -718,9 +746,75 @@ function SatelliteFleet({
   const labelA = pair ? tles[pair[0]]?.name || `SAT #${pair[0]}` : "";
   const labelB = pair ? tles[pair[1]]?.name || `SAT #${pair[1]}` : "";
 
+  const escapeLineObj = useMemo(() => {
+    if (!escapeTrajectory || escapeTrajectory.length < 2) return null;
+    const coords = new Float32Array(escapeTrajectory.length * 3);
+    for (let i = 0; i < escapeTrajectory.length; i++) {
+      const p = escapeTrajectory[i];
+      coords[i * 3] = p[0] * SCALE;
+      coords[i * 3 + 1] = p[2] * SCALE;
+      coords[i * 3 + 2] = -p[1] * SCALE;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(coords, 3));
+    const mat = new THREE.LineBasicMaterial({
+      color: "#2dd4bf",
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+    });
+    const line = new THREE.Line(geo, mat);
+    line.renderOrder = 6;
+    return line;
+  }, [escapeTrajectory]);
+
+  useEffect(() => {
+    return () => {
+      if (escapeLineObj) {
+        escapeLineObj.geometry.dispose();
+        (escapeLineObj.material as THREE.Material).dispose();
+      }
+    };
+  }, [escapeLineObj]);
+
+  const debrisBuffer = useMemo(() => {
+    if (!debrisCloud || debrisCloud.length === 0) return null;
+    const arr = new Float32Array(debrisCloud.length * 3);
+    for (let i = 0; i < debrisCloud.length; i++) {
+      const p = debrisCloud[i];
+      arr[i * 3] = p[0] * SCALE;
+      arr[i * 3 + 1] = p[2] * SCALE;
+      arr[i * 3 + 2] = -p[1] * SCALE;
+    }
+    return arr;
+  }, [debrisCloud]);
+
   return (
     <>
-      <points ref={pointsRef} frustumCulled={false}>
+      <points
+        ref={pointsRef}
+        frustumCulled={false}
+        onPointerDown={(e) => {
+          pointerDownRef.current = { x: e.clientX, y: e.clientY, t: performance.now() };
+        }}
+        onPointerUp={(e) => {
+          if (!onSelectSat || e.index === undefined) return;
+          const dt = performance.now() - pointerDownRef.current.t;
+          const dist = Math.hypot(e.clientX - pointerDownRef.current.x, e.clientY - pointerDownRef.current.y);
+          if (dt > 450 || dist > 10) return;
+          const satIdx = pointIndexMapRef.current[e.index];
+          if (satIdx !== undefined && satIdx >= 0 && satIdx < count) {
+            e.stopPropagation();
+            onSelectSat(satIdx);
+          }
+        }}
+        onPointerOver={() => {
+          if (onSelectSat) document.body.style.cursor = "pointer";
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = "auto";
+        }}
+      >
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[sceneBuffer, 3]} />
         </bufferGeometry>
@@ -732,6 +826,24 @@ function SatelliteFleet({
           sizeAttenuation
         />
       </points>
+
+      {escapeLineObj && <primitive object={escapeLineObj} />}
+
+      {debrisBuffer && (
+        <points frustumCulled={false}>
+          <bufferGeometry>
+            <bufferAttribute attach="attributes-position" args={[debrisBuffer, 3]} />
+          </bufferGeometry>
+          <pointsMaterial
+            size={0.065}
+            color="#fb7185"
+            transparent
+            opacity={0.85}
+            sizeAttenuation
+            depthWrite={false}
+          />
+        </points>
+      )}
 
       {/* Primary Target Marker A (Cyan Core + Inner Concentric Reticle) */}
       <group ref={markerARef} visible={false}>
@@ -765,6 +877,18 @@ function SatelliteFleet({
           <ringGeometry args={[0.114, 0.132, 36]} />
           <meshBasicMaterial color={ORBIT_PRIMARY_B} side={THREE.DoubleSide} transparent opacity={0.85} depthWrite={false} />
         </mesh>
+        {pair && warningLevel && (
+          <mesh scale={warningLevel === "RED" ? [0.16, 0.45, 0.16] : [0.12, 0.28, 0.12]}>
+            <sphereGeometry args={[1, 16, 16]} />
+            <meshBasicMaterial
+              color={warningLevel === "RED" ? "#f43f5e" : "#fbbf24"}
+              wireframe
+              transparent
+              opacity={0.32}
+              depthWrite={false}
+            />
+          </mesh>
+        )}
         {pair && (
           <Html position={[0, 0, 0]} style={{ pointerEvents: "none" }}>
             <div
@@ -842,6 +966,11 @@ export default function Globe({
   tles = [],
   collisionEvents = [],
   focusedObject = null,
+  onSelectSat,
+  visibleMask = null,
+  escapeTrajectory = null,
+  debrisCloud = null,
+  warningLevel = null,
 }: GlobeProps) {
   const [visibleRisks, setVisibleRisks] = useState<Record<RiskLevel, boolean>>({
     high: true,
@@ -945,18 +1074,28 @@ export default function Globe({
     <div
       ref={globeContainerRef}
       style={{
-        backgroundColor: "transparent",
+        background:
+          "radial-gradient(ellipse 50% 50% at 50% 50%, rgba(1, 4, 11, 0.86) 0%, rgba(2, 7, 19, 0.64) 55%, rgba(4, 10, 22, 0.18) 84%, rgba(4, 10, 22, 0) 100%)",
       }}
       className="relative w-full h-full min-h-[460px] overflow-hidden"
     >
-      <Canvas
-        camera={{ position: [0, 4, 19], fov: 45, near: 0.1, far: 1000 }}
-        gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
-        onCreated={({ gl }) => {
-          gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.05;
+      <div
+        className="absolute inset-0"
+        style={{
+          maskImage:
+            "radial-gradient(ellipse 50% 50% at 50% 50%, #000 58%, rgba(0, 0, 0, 0.86) 78%, rgba(0, 0, 0, 0) 100%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 50% 50% at 50% 50%, #000 58%, rgba(0, 0, 0, 0.86) 78%, rgba(0, 0, 0, 0) 100%)",
         }}
       >
+        <Canvas
+          camera={{ position: [0, 4, 19], fov: 45, near: 0.1, far: 1000 }}
+          gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+          onCreated={({ gl }) => {
+            gl.toneMapping = THREE.ACESFilmicToneMapping;
+            gl.toneMappingExposure = 1.05;
+          }}
+        >
         {/* ── 360° Omnidirectional Balanced Lighting ── */}
         <ambientLight
           intensity={0.72}
@@ -967,16 +1106,8 @@ export default function Globe({
         <directionalLight position={[-18, -6, -16]} intensity={0.6} color="#e0f2fe" />
         <directionalLight position={[0, 20, 0]} intensity={0.35} color="#ffffff" />
 
-        {/* ── Background Deep Starfield ── */}
-        <Stars
-          radius={80}
-          depth={40}
-          count={1800}
-          factor={4}
-          saturation={0}
-          fade
-          speed={0.4}
-        />
+        {/* ── Upgraded Deep-Space Backdrop, Multi-Layer Starfield & Orbital Rings ── */}
+        <SpaceEnvironment isInspecting={hasFocusTarget} />
 
         {/* ── Earth globe and satellites ── */}
         <Suspense fallback={<EarthFallback />}>
@@ -989,9 +1120,14 @@ export default function Globe({
           count={count}
           pair={pair}
           onSelectPair={onSelectPair}
+          onSelectSat={onSelectSat}
+          visibleMask={visibleMask}
           tles={tles}
           collisionEvents={collisionEvents}
           visibleRisks={visibleRisks}
+          escapeTrajectory={escapeTrajectory}
+          debrisCloud={debrisCloud}
+          warningLevel={warningLevel}
         />
 
         {/* ── Exact SGP4 Orbit Paths for Conjunction Satellites ── */}
@@ -1036,7 +1172,8 @@ export default function Globe({
             userInteractingRef.current = false;
           }}
         />
-      </Canvas>
+        </Canvas>
+      </div>
 
       {/* ── Top-Left Frame HUD Badge ── */}
       <div className="absolute top-3 left-3 flex items-center gap-2 rounded-md border border-slate-700/60 bg-slate-950/85 px-2.5 py-1 text-[11px] font-mono text-sky-300 backdrop-blur-md pointer-events-none select-none shadow-lg">
@@ -1075,7 +1212,7 @@ export default function Globe({
           >
             {pair && activeEventIndex >= 0
               ? `${activeEventIndex + 1} / ${sortedEvents.length}`
-              : `Inspect (${sortedEvents.length})`}
+              : `– / ${sortedEvents.length}`}
           </button>
           <button
             type="button"
@@ -1125,7 +1262,7 @@ export default function Globe({
             <span className="font-bold text-white">
               {pairTelemetry.distKm !== null ? `${pairTelemetry.distKm.toFixed(3)} km` : "—"}
             </span>
-            {pairTelemetry.simTimeIso ? ` · ${pairTelemetry.simTimeIso}` : ""}
+            {pairTelemetry.simTimeIso ? ` · ${formatIST(pairTelemetry.simTimeIso)}` : ""}
           </div>
         </div>
       )}

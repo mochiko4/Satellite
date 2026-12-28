@@ -1,0 +1,77 @@
+# Multi-service Docker stack for दिगंत (digant) + DIGANT Backend + Monitoring
+# Run: docker compose up --build -d
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    command: uvicorn digant.api.main:app --host 0.0.0.0 --port 8000
+    environment:
+      - SPACETRACK_USER=${SPACETRACK_USER}
+      - SPACETRACK_PASS=${SPACETRACK_PASS}
+      - DIGANT_API_KEY=${DIGANT_API_KEY}
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - DIGANT_SYNC_INTERVAL_HOURS=${DIGANT_SYNC_INTERVAL_HOURS:-72}
+      - DIGANT_SYNC_CHECK_INTERVAL_HOURS=${DIGANT_SYNC_CHECK_INTERVAL_HOURS:-24}
+      - DIGANT_DB_PATH=/data/cache.db
+    volumes:
+      - digant_data:/data
+    depends_on:
+      - redis
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  worker:
+    build: ./backend
+    command: celery -A digant.api.celery_app worker --loglevel=info
+    environment:
+      - SPACETRACK_USER=${SPACETRACK_USER}
+      - SPACETRACK_PASS=${SPACETRACK_PASS}
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - DIGANT_DB_PATH=/data/cache.db
+    volumes:
+      - digant_data:/data
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  celery-beat:
+    build: ./backend
+    command: celery -A digant.api.celery_app beat --loglevel=info
+    environment:
+      - SPACETRACK_USER=${SPACETRACK_USER}
+      - SPACETRACK_PASS=${SPACETRACK_PASS}
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - DIGANT_WATCHLIST_ASSETS=${DIGANT_WATCHLIST_ASSETS:-25544}
+      - DIGANT_DB_PATH=/data/cache.db
+    volumes:
+      - digant_data:/data
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--web.external-url=/prometheus"
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.2.0
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-change-me-admin}
+      - GF_SERVER_ROOT_URL=http://localhost/grafana/
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  digant_data:

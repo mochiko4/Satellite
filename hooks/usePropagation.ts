@@ -16,7 +16,8 @@ export function usePropagation(
   tles: Tle[],
   workerCount: number,
   speed: number,
-  initialSimTimeMs?: number
+  initialSimTimeMs?: number,
+  timeOffsetMinutes = 0
 ): PropagationState {
   const positionsRef = useRef<Float32Array>(new Float32Array(0));
   const velocitiesRef = useRef<Float32Array>(new Float32Array(0));
@@ -24,12 +25,17 @@ export function usePropagation(
   const snapshotSimTimeRef = useRef<number>(0);
   const [latencyMs, setLatencyMs] = useState<number>(0);
 
-  // Keep speed in a ref so requestAnimationFrame always accesses latest speed
+  // Keep speed & time offset in refs so requestAnimationFrame always reads latest values
   const speedRef = useRef<number>(speed);
+  const timeOffsetMsRef = useRef<number>(timeOffsetMinutes * 60_000);
 
   useEffect(() => {
     speedRef.current = speed;
   }, [speed]);
+
+  useEffect(() => {
+    timeOffsetMsRef.current = timeOffsetMinutes * 60_000;
+  }, [timeOffsetMinutes]);
 
   useEffect(() => {
     const totalSats = tles.length;
@@ -203,7 +209,7 @@ export function usePropagation(
       // Back-pressure: only launch next tick if all workers from previous tick completed
       if (pendingWorkers <= 0) {
         currentTickId += 1;
-        currentTickSimTime = simTimeRef.current;
+        currentTickSimTime = simTimeRef.current + timeOffsetMsRef.current;
         tickStartTime = performance.now();
         settledWorkers.clear();
         pendingWorkers = effectiveWorkers;

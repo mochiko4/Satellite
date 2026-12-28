@@ -477,7 +477,7 @@ bool sameCollisions(
 
 std::string uniqueBenchmarkId(const Options& options) {
     const auto now = std::chrono::high_resolution_clock::now().time_since_epoch().count();
-    return "oure-" + options.workload + "-" + std::to_string(options.count) + "-" +
+    return "digant-" + options.workload + "-" + std::to_string(options.count) + "-" +
            std::to_string(now);
 }
 

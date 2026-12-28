@@ -15,11 +15,15 @@ export default function AppHeader({ active, status, timestamp }: AppHeaderProps)
           <Globe2 className="h-5 w-5" />
         </span>
         <span>
-          <span className="flex items-baseline gap-1.5 text-base font-bold tracking-normal">
-            <span>दिगंत</span>
-            <span className="text-sm font-semibold text-teal-300/95">digant</span>
+          <span className="flex items-baseline gap-2 leading-none">
+            <span className="text-xl font-extrabold tracking-tight text-teal-300/95 sm:text-2xl">
+              दिगंत
+            </span>
+            {/* <span className="text-lg font-bold tracking-wide text-white sm:text-xl">
+              digant
+            </span> */}
           </span>
-          <span className="block text-[10px] tracking-normal text-slate-300/85">
+          <span className="mt-1 block text-[11px] tracking-wide text-slate-300/85">
             Orbital monitor &amp; benchmarks
           </span>
         </span>

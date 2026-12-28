@@ -14,7 +14,7 @@ export default function Navbar({ sidebarOpen, onToggleSidebar }: NavbarProps) {
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
-      setUtcTime(now.toISOString().slice(11, 19) + " UTC");
+      setUtcTime(now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false }) + " IST");
     };
     updateTime();
     const interval = setInterval(updateTime, 1000);
@@ -22,7 +22,7 @@ export default function Navbar({ sidebarOpen, onToggleSidebar }: NavbarProps) {
   }, []);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-cyan-950/80 bg-slate-950/80 px-4 backdrop-blur-md md:px-6">
+    <header className="sticky top-0 z-30 fl16 h-50 w-full items-center justify-between border-b border-cyan-950/80 bg-slate-950/80 px-4 backdrop-blur-md md:px-6">
       {/* Brand & Mobile Hamburger */}
       <div className="flex items-center gap-3">
         <button
@@ -34,13 +34,13 @@ export default function Navbar({ sidebarOpen, onToggleSidebar }: NavbarProps) {
         </button>
 
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-500/40 bg-cyan-950/50 shadow-[0_0_15px_rgba(6,182,212,0.25)]">
+          <div className="flex h-10 w-9 items-center justify-center rounded-lg border border-cyan-500/40 bg-cyan-950/50 shadow-[0_0_15px_rgba(6,182,212,0.25)]">
             <Orbit className="h-5 w-5 text-cyan-400 animate-spin [animation-duration:12s]" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <span className="font-mono text-base font-extrabold tracking-widest text-slate-100">
-                OURE
+                DIGANT
               </span>
               <span className="hidden rounded bg-cyan-950/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-cyan-400 ring-1 ring-cyan-500/30 sm:inline-block">
                 ORBITAL DEFENSE

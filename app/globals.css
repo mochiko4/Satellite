@@ -60,7 +60,7 @@ a {
   position: relative;
   min-height: 100vh;
   isolation: isolate;
-  background-color: #050d1a;
+  background-color: #020305;
 }
 
 .app-shell::before {
@@ -69,15 +69,8 @@ a {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-color: #050d1a;
-  background-image:
-    radial-gradient(ellipse 90% 70% at 50% 25%, rgba(11, 31, 51, 0.18) 0%, rgba(4, 10, 20, 0.72) 100%),
-    url("/images/space-backdrop.jpg");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  will-change: transform;
-  animation: cosmos-breathe 30s ease-in-out infinite alternate;
+  background-color: #020305;
+  background-image: none;
 }
 
 .app-shell::after {
@@ -86,9 +79,7 @@ a {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(45% 38% at 15% 20%, rgba(56, 189, 248, 0.08), transparent 70%),
-    radial-gradient(42% 36% at 85% 75%, rgba(42, 157, 143, 0.09), transparent 70%);
+  background: none;
 }
 
 .app-shell > main {
@@ -110,32 +101,17 @@ a {
   top: 0;
   z-index: 30;
   display: flex;
-  min-height: 62px;
+  min-height: 76px;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
   padding: 0 28px;
   color: #f4f7fa;
   background: transparent;
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
-}
-
-.app-topbar::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(42, 157, 143, 0.45) 35%,
-    rgba(56, 189, 248, 0.35) 65%,
-    transparent 100%
-  );
-  pointer-events: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: none;
+  box-shadow: none;
 }
 
 .app-brand {

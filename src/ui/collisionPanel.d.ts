@@ -21,6 +21,14 @@ export interface CollisionPanelProps {
   ) => void;
   isOpen?: boolean;
   onClose?: () => void;
+  primaryNoradId?: string;
+  secondaryNoradId?: string;
+  onChangePrimaryNoradId?: (id: string) => void;
+  onChangeSecondaryNoradId?: (id: string) => void;
+  onEscapeTrajectory?: (traj: number[][] | null) => void;
+  onDebrisCloud?: (pts: number[][] | null) => void;
+  onWarningLevel?: (level: string | null) => void;
+  onFocusNoradPair?: (pId: string, sId: string) => void;
 }
 
 declare function CollisionPanel(props: CollisionPanelProps): React.JSX.Element | null;

@@ -1,6 +1,6 @@
-# OURE — Satellite Monitoring, Conjunction Screening and HPC
+# DIGANT — Earth Monitoring and HPC Benchmarks
 
-OURE shows satellites on a 3D globe, predicts their positions with SGP4, finds pairs that come close to each other, and measures how parallel computing speeds up this work.
+DIGANT combines an Earth-and-satellite visualization with native CPU benchmarks for SGP4 orbit propagation and satellite collision screening.
 
 > Research and learning project. Not an operational collision warning system.
 

@@ -6,7 +6,7 @@ import { writeJavaScriptReference } from "./hpc-reference.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const options = {
-  tle: path.join(root, "public", "data", "active.txt"),
+  tle: path.join(root, "public", "data", "benchmark-fixed.txt"),
   count: 500,
   epoch: "2026-12-01T00:00:00Z",
   output: path.join(root, "hpc", "input", "js-reference-500.csv"),
